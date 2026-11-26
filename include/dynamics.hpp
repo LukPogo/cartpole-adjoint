@@ -9,11 +9,13 @@ Eigen::Matrix<double, 9, 9> mass_matrix(const ModelParameters &params);
 Eigen::Vector<double, 15> solve_dae(const Eigen::Vector<double, 9> &qd_vector,
                                     const Eigen::Vector<double, 9> &q_vector,
                                     const double &force_value,
+                                    const bool &with_Baumgarte,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom);
 Eigen::Vector<double, 18> state_dot(const Eigen::Vector<double, 9> &qd_vector,
                                     const Eigen::Vector<double, 9> &q_vector,
                                     const double &force_value,
+                                    const bool &with_Baumgarte,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom);
 Eigen::Vector<double, 6>

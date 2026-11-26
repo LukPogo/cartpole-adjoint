@@ -1,7 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
-
-from load_data import PhiData, SimData, load_phi_data, load_data
+from load_data import PhiData, SimData, load_data, load_phi_data
 
 
 def plot_phi_time(data: PhiData, sim_data: SimData):

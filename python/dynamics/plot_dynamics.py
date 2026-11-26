@@ -43,9 +43,9 @@ def plot_qi_comparison(qi_cont: np.ndarray, qi_disc: np.ndarray, t: np.ndarray):
 
 def plot_x1_comparison(data_cont: SimData, data_disc: SimData, adams_data: np.ndarray):
 
-    t = data_cont.time[::100]
-    x1c = data_cont.states[::100, 0]
-    x1d = data_disc.states[::100, 0]
+    t = data_cont.time[:]
+    x1c = data_cont.states[:, 0]
+    x1d = data_disc.states[:, 0]
     x1a = adams_data[:, 0]
 
     errorc = np.abs(x1a - x1c)
@@ -87,7 +87,7 @@ def plot_fi2_comparison(data_cont: SimData, data_disc: SimData, adams_data: np.n
 
     ax1.plot(t, x1c, color="r", label=r"$\phi_{2_c}$")
     ax1.plot(t, x1d, color="g", label=r"$\phi_{2_d}$")
-    ax1.plot(t, x1a, color="y", label=r"$\phi_{2_Adams}$", lw=5)
+    ax1.plot(t, x1a, color="y", label=r"$\phi_{2_Adams}$", lw=2)
     ax1.set_title("Comparison of discrete and continuous solutions to reference")
 
     ax1.set_xlabel("Time [s]")
@@ -171,10 +171,12 @@ def main():
     c_data = load_data(cont)
     disc = "data/discrete/dynamics.h5"
     d_data = load_data(disc)
-    adams = "data/adams_data/"
-    adams_data = load_adams_data(adams)
+    adams = "data/adams_data/h_1e-3/adams_0_0_0_2N.tab"
+    a_time, adams_data = load_adams_data(adams)
 
-    plot_x1_comparison(c_data, d_data, adams_data)
+    plot_fi2_comparison(c_data, d_data, adams_data)
+
+    # plot_x1_comparison(c_data, d_data, adams_data)
     # print_sim_stats(c_data, d_data)
     # plot_three_independent(c_data, d_data)
 

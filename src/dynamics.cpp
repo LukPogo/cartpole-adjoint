@@ -153,13 +153,15 @@ Eigen::Vector<double, 9> external_force(const double &force_value) {
 Eigen::Vector<double, 18> state_dot(const Eigen::Vector<double, 9> &qd_vector,
                                     const Eigen::Vector<double, 9> &q_vector,
                                     const double &force_value,
+                                    const bool &with_Baumgarte,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom) {
     Eigen::Vector<double, 18> yd;
     yd.setZero();
     yd.segment<9>(0) = qd_vector;
-    yd.segment<9>(9) =
-        solve_dae(qd_vector, q_vector, force_value, params, geom).head<9>();
+    yd.segment<9>(9) = solve_dae(qd_vector, q_vector, force_value,
+                                 with_Baumgarte, params, geom)
+                           .head<9>();
 
     return yd;
 }
@@ -167,11 +169,13 @@ Eigen::Vector<double, 18> state_dot(const Eigen::Vector<double, 9> &qd_vector,
 Eigen::Vector<double, 15> solve_dae(const Eigen::Vector<double, 9> &qd_vector,
                                     const Eigen::Vector<double, 9> &q_vector,
                                     const double &force_value,
+                                    const bool &with_Baumgarte,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom) {
     const auto &M = mass_matrix(params);
     const auto &FIq = jacobian_matrix(q_vector, geom);
-    const auto &Q = gravitational_forces(params) + external_force(force_value);
+    const Eigen::Vector<double, 9> &Q =
+        gravitational_forces(params) + external_force(force_value);
     const auto &Gamma = gamma_vector(qd_vector, q_vector, geom);
 
     Eigen::Matrix<double, 15, 15> A;
@@ -180,8 +184,17 @@ Eigen::Vector<double, 15> solve_dae(const Eigen::Vector<double, 9> &qd_vector,
     A.block<9, 6>(0, 9) = FIq.transpose();
     A.block<6, 9>(9, 0) = FIq;
 
+    const double alfa = 5;
+    const double beta = 5;
+
     Eigen::Vector<double, 15> b;
-    b << Q, Gamma;
+    if (with_Baumgarte) {
+        const Eigen::Vector<double, 6> Gamma_baum =
+            Gamma - 2 * alfa * FIq * qd_vector -
+            beta * beta * phi_constraint_vector(q_vector, geom);
+        b << Q, Gamma_baum;
+    } else
+        b << Q, Gamma;
 
     return A.partialPivLu().solve(b);
 }

@@ -16,3 +16,6 @@ Vector33d newton_rhapson(const Vector33d &zi, const double &force_value,
 Vector33d F_vector(const Vector33d &z, const Vector33d &zi,
                    const double &force_value, const double &h,
                    const ModelParameters &params, const ModelGeometry &geom);
+
+Matrix33d Fz_matrix(const Vector33d &z, const double &h,
+                    const ModelParameters &params, const ModelGeometry &geom);
