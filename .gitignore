@@ -19,6 +19,7 @@ __pycache__/
 # Generated simulation results
 data/continuous/*.h5
 data/discrete/*.h5
+data/legacy/
 
 # JetBrains IDEs
 .idea/
