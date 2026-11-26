@@ -25,6 +25,7 @@ data/discrete/*.h5
 
 # Experimental symbolic calculations
 /python/equations_check/
+/WNIOSKI.md
 
 # clagnd
 .cache/
