@@ -1,5 +1,5 @@
 #pragma once
-#include "helpers.hpp"
+
 #include <Eigen/Dense>
 
 struct ModelParameters {
@@ -23,6 +23,6 @@ struct ModelGeometry {
   Eigen::Vector2d s_B3;
 };
 
-const ModelGeometry model_geometry(const ModelParameters &params);
+ModelGeometry model_geometry(const ModelParameters &params);
 
-const ModelParameters initialize_parameters();
+ModelParameters initialize_parameters();

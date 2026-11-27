@@ -1,6 +1,7 @@
 #include "analysis.hpp"
 #include "data.hpp"
 #include "kinematics.hpp"
+#include "model.hpp"
 #include "presets.hpp"
 #include "simulation.hpp"
 #include <Eigen/Dense>
@@ -14,8 +15,8 @@ int main() {
   State state_vector;
   state_vector.setZero();
 
-  auto params = initialize_parameters();
-  auto geom = model_geometry(params);
+  const ModelParameters params = initialize_parameters();
+  const ModelGeometry geom = model_geometry(params);
 
   auto theta_init = scenario.in_coords.independent_init;
   // Eigen::Vector3d theta_init = {0, 0, 0};

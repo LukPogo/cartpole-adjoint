@@ -1,9 +1,9 @@
 #include "helpers.hpp"
 
-Eigen::Matrix2d rotation_matrix(double fi) {
+Eigen::Matrix2d rotation_matrix(double phi) {
   Eigen::Matrix2d R;
-  double c = std::cos(fi);
-  double s = std::sin(fi);
+  double c = std::cos(phi);
+  double s = std::sin(phi);
   R << c, -s, s, c;
 
   return R;
