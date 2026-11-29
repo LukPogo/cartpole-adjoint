@@ -94,7 +94,7 @@ DynamicsSimResult simulate_discrete_dynamics(
 
   qdd_history.row(0) = z.segment<layout::n_a>(layout::i_a).transpose();
   for (int i = 0; i < N; i++) {
-    z = newton_rhapson(z, const_force, h, params, geom);
+    z = newton_rhapson(z, const_force, h, params, geom).z_next;
     state_history.row(i + 1) = z.head<layout::n_qv>().transpose();
     energy_history(i + 1) = total_energy(z.head<layout::n_qv>(), params);
     qdd_history.row(i + 1) = z.segment<layout::n_a>(layout::i_a).transpose();

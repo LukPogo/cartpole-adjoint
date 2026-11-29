@@ -1,5 +1,7 @@
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
+#include <sstream>
+#include <stdexcept>
 
 VectorZ F_vector(const VectorZ &z_prev, const VectorZ &z_next,
                  const double force_value, const double h,
@@ -63,9 +65,18 @@ MatrixZ Fz_matrix(const VectorZ &z_next, const double h,
   return Fz;
 }
 
-VectorZ newton_rhapson(const VectorZ &z_prev, const double force_value,
-                       const double h, const ModelParameters &params,
-                       const ModelGeometry &geom) {
+Eigen::Vector<double, 4> block_norm(const VectorZ &F) {
+  Eigen::Vector<double, 4> blocks;
+  blocks(0) = F.segment<layout::n_q>(layout::i_q).norm();
+  blocks(1) = F.segment<layout::n_v>(layout::i_v).norm();
+  blocks(2) = F.segment<layout::n_a>(layout::i_a).norm();
+  blocks(3) = F.segment<layout::n_lam>(layout::i_lam).norm();
+  return blocks;
+}
+
+NRResult newton_rhapson(const VectorZ &z_prev, const double force_value,
+                        const double h, const ModelParameters &params,
+                        const ModelGeometry &geom) {
 
   VectorZ dz, z_next;
   dz.setZero();
@@ -73,17 +84,23 @@ VectorZ newton_rhapson(const VectorZ &z_prev, const double force_value,
   const int max_iter = 100;
   const double eps = 1e-6;
 
-  auto Fz = Fz_matrix(z_next, h, params, geom);
-  auto F = F_vector(z_prev, z_next, force_value, h, params, geom);
+  VectorZ F;
+  int i;
 
-  for (int i = 0; i < max_iter; i++) {
-    Fz = Fz_matrix(z_next, h, params, geom);
+  for (i = 0; i < max_iter; i++) {
     F = F_vector(z_prev, z_next, force_value, h, params, geom);
-    dz = Fz.partialPivLu().solve(-F);
-    z_next += dz;
     if (dz.norm() < eps && F.norm() < eps)
       break;
+    auto Fz = Fz_matrix(z_next, h, params, geom);
+    dz = Fz.partialPivLu().solve(-F);
+    z_next += dz;
+  }
+  if (i >= max_iter) {
+    std::ostringstream msg;
+    msg << "maximum iteration violated, block_norm: "
+        << block_norm(F).transpose();
+    throw std::runtime_error(msg.str());
   }
 
-  return z_next;
+  return NRResult{.z_next = z_next, .F_norms = block_norm(F), .iter = i};
 }
