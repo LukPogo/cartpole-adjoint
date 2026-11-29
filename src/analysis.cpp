@@ -12,8 +12,8 @@ PhiData calculate_phi_data(const DynamicsSimResult &sim,
 
   for (int i = 0; i < N; i++) {
     auto state = states(i, Eigen::all).transpose();
-    auto q_vector = state.segment<9>(0);
-    auto qd_vector = state.segment<9>(9);
+    auto q_vector = state.segment<layout::n_q>(layout::i_q);
+    auto qd_vector = state.segment<layout::n_v>(layout::i_v);
     auto qdd_vector = qdd_history.row(i).transpose();
     auto phi_vector = phi_constraint_vector(q_vector, geom);
     phi_pos(i) = phi_vector.norm();

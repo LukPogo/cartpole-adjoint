@@ -88,7 +88,7 @@ Eigen::Matrix<double, Eigen::Dynamic, 33> calculate_adjoint_values(
 Vector33d return_dFi_1dui() {
   Vector33d dFi_1dui;
   dFi_1dui.setZero();
-  Vector9d dQdui;
+  VectorQ dQdui;
   dQdui.setZero();
   dQdui(0) = -1;
   dFi_1dui.segment<9>(0) = dQdui;

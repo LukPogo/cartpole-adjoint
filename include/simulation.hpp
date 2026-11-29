@@ -4,6 +4,7 @@
 #include "dynamics.hpp"
 #include "energy.hpp"
 #include "kinematics.hpp"
+#include "layout.hpp"
 #include "model.hpp"
 
 #include <Eigen/Dense>
@@ -32,11 +33,11 @@ struct DynamicsSimResult {
   Eigen::VectorXd energy;
 };
 
-DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
+DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom,
                                     const SimulationParameters &sim_params);
 
 DynamicsSimResult simulate_discrete_dynamics(
-    const Eigen::Vector<double, 18> &state_init, const ModelParameters &params,
+    const VectorQV &state_init, const ModelParameters &params,
     const ModelGeometry &geom, const SimulationParameters &sim_params);

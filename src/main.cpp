@@ -1,6 +1,7 @@
 #include "analysis.hpp"
 #include "data.hpp"
 #include "kinematics.hpp"
+#include "layout.hpp"
 #include "model.hpp"
 #include "presets.hpp"
 #include "simulation.hpp"
@@ -10,9 +11,7 @@ int main() {
 
   const auto &scenario = simulation_scenarios::basic;
 
-  using State = Eigen::Vector<double, 18>;
-
-  State state_vector;
+  VectorQV state_vector;
   state_vector.setZero();
 
   const ModelParameters params = initialize_parameters();
@@ -24,7 +23,7 @@ int main() {
   // 6}; Eigen::Vector3d theta_init = {0, -std::numbers::pi / 6,
   // std::numbers::pi / 6};
   auto q_init = forward_kinematics(theta_init, geom);
-  state_vector.segment<9>(0) = q_init;
+  state_vector.segment<layout::n_q>(layout::i_q) = q_init;
 
   auto t0 = scenario.sim_time.t0;
   auto tk = scenario.sim_time.tk;

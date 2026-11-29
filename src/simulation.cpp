@@ -1,12 +1,11 @@
 #include "simulation.hpp"
 
-DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
+DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom,
                                     const SimulationParameters &sim_params) {
   namespace odeint = boost::numeric::odeint;
-  using State = Eigen::Vector<double, 18>;
-  odeint::runge_kutta4<State, double, State, double,
+  odeint::runge_kutta4<VectorQV, double, VectorQV, double,
                        odeint::vector_space_algebra>
       stepper;
   // Simulation parameters should be given as an input
@@ -17,14 +16,16 @@ DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
 
   auto time = sim_params.time;
 
-  Eigen::Vector<double, 18> state;
+  VectorQV state;
   state = state_init;
 
-  Eigen::Matrix<double, Eigen::Dynamic, 18> state_history(N + 1, 18);
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history(
+      N + 1, layout::n_qv);
   Eigen::Vector<double, Eigen::Dynamic> energy_history(N + 1);
   Eigen::Vector<double, Eigen::Dynamic> control_history(N);
 
-  Eigen::Matrix<double, Eigen::Dynamic, 9> qdd_history(N + 1, 9);
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_v> qdd_history(N + 1,
+                                                                 layout::n_v);
 
   state_history.row(0) = state_init.transpose();
 
@@ -32,13 +33,14 @@ DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
 
   double const_force = 2;
 
-  qdd_history.row(0) = state_dot(state.tail<9>(), state.head<9>(), const_force,
-                                 with_Baumgarte, params, geom)
-                           .tail<9>()
-                           .transpose();
-  auto system = [&](const State &y, State &dydt, double t) {
-    auto q_vector = y.segment<9>(0);
-    auto qd_vector = y.segment<9>(9);
+  qdd_history.row(0) =
+      state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
+                const_force, with_Baumgarte, params, geom)
+          .tail<layout::n_v>()
+          .transpose();
+  auto system = [&](const VectorQV &y, VectorQV &dydt, double t) {
+    auto q_vector = y.segment<layout::n_q>(layout::i_q);
+    auto qd_vector = y.segment<layout::n_v>(layout::i_v);
     dydt = state_dot(qd_vector, q_vector, const_force, with_Baumgarte, params,
                      geom);
   };
@@ -48,9 +50,9 @@ DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
     stepper.do_step(system, state, t, h);
     state_history.row(i + 1) = state.transpose();
     energy_history(i + 1) = total_energy(state, params);
-    auto dydt = state_dot(state.tail<9>(), state.head<9>(), const_force,
-                          with_Baumgarte, params, geom);
-    qdd_history.row(i + 1) = dydt.tail<9>().transpose();
+    auto dydt = state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
+                          const_force, with_Baumgarte, params, geom);
+    qdd_history.row(i + 1) = dydt.tail<layout::n_v>().transpose();
     control_history(i) = const_force;
   }
 
@@ -59,7 +61,7 @@ DynamicsSimResult simulate_dynamics(const Eigen::Vector<double, 18> &state_init,
 }
 
 DynamicsSimResult simulate_discrete_dynamics(
-    const Eigen::Vector<double, 18> &state_init, const ModelParameters &params,
+    const VectorQV &state_init, const ModelParameters &params,
     const ModelGeometry &geom, const SimulationParameters &sim_params) {
 
   const double h = sim_params.h;
@@ -67,18 +69,20 @@ DynamicsSimResult simulate_discrete_dynamics(
 
   auto time = sim_params.time;
 
-  Eigen::Vector<double, 33> z_init;
+  VectorZ z_init;
   z_init.setZero();
-  z_init.segment<18>(0) = state_init;
+  z_init.segment<layout::n_qv>(layout::i_q) = state_init;
 
-  Eigen::Vector<double, 33> z;
+  VectorZ z;
   z = z_init;
 
-  Eigen::Matrix<double, Eigen::Dynamic, 18> state_history(N + 1, 18);
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history(
+      N + 1, layout::n_qv);
   Eigen::Vector<double, Eigen::Dynamic> energy_history(N + 1);
   Eigen::Vector<double, Eigen::Dynamic> control_history(N);
 
-  Eigen::Matrix<double, Eigen::Dynamic, 9> qdd_history(N + 1, 9);
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_a> qdd_history(N + 1,
+                                                                 layout::n_a);
 
   state_history.row(0) = state_init.transpose();
 
@@ -87,12 +91,12 @@ DynamicsSimResult simulate_discrete_dynamics(
   // Force = input should be given as a function argument in time or as Vector
   double const_force = 2;
 
-  qdd_history.row(0) = z.segment<9>(18).transpose();
+  qdd_history.row(0) = z.segment<layout::n_a>(layout::i_a).transpose();
   for (int i = 0; i < N; i++) {
     z = newton_rhapson(z, const_force, h, params, geom);
-    state_history.row(i + 1) = z.head<18>().transpose();
-    energy_history(i + 1) = total_energy(z.head<18>(), params);
-    qdd_history.row(i + 1) = z.segment<9>(18).transpose();
+    state_history.row(i + 1) = z.head<layout::n_qv>().transpose();
+    energy_history(i + 1) = total_energy(z.head<layout::n_qv>(), params);
+    qdd_history.row(i + 1) = z.segment<layout::n_a>(layout::i_a).transpose();
     control_history(i) = const_force;
   }
   return DynamicsSimResult{time, state_history, control_history, qdd_history,

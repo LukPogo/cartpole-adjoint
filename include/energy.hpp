@@ -3,7 +3,7 @@
 #include <Eigen/Dense>
 
 #include "dynamics.hpp"
+#include "layout.hpp"
 #include "model.hpp"
 
-double total_energy(const Eigen::Vector<double, 18> &state,
-                    const ModelParameters &params);
+double total_energy(const VectorQV &state, const ModelParameters &params);

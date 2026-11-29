@@ -2,6 +2,7 @@
 
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
+#include "layout.hpp"
 #include <Eigen/Dense>
 
 Eigen::Vector<double, Eigen::Dynamic> calculate_functional_gradient(

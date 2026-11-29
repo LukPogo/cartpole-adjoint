@@ -1,18 +1,18 @@
 #include "discrete_dynamics.hpp"
 
-Vector33d F_vector(const Vector33d &z, const Vector33d &zi,
-                   const double &force_value, const double &h,
-                   const ModelParameters &params, const ModelGeometry &geom) {
-  Vector33d F;
+VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double &force_value,
+                 const double &h, const ModelParameters &params,
+                 const ModelGeometry &geom) {
+  VectorZ F;
   F.setZero();
   // z1 = qi+1, z2 = vi+1, z3 = ai+1, z4 = lami+1
-  auto z1 = z.segment<9>(0);
-  auto z2 = z.segment<9>(9);
-  auto z3 = z.segment<9>(18);
-  auto z4 = z.segment<6>(27);
+  auto z1 = z.segment<layout::n_q>(layout::i_q);
+  auto z2 = z.segment<layout::n_v>(layout::i_v);
+  auto z3 = z.segment<layout::n_a>(layout::i_a);
+  auto z4 = z.segment<layout::n_lam>(layout::i_lam);
 
-  auto z1i = zi.segment<9>(0);
-  auto z2i = zi.segment<9>(9);
+  auto z1i = zi.segment<layout::n_q>(layout::i_q);
+  auto z2i = zi.segment<layout::n_v>(layout::i_v);
 
   auto mass = mass_matrix(params);
   auto jacobian = jacobian_matrix(z1, geom);
@@ -27,18 +27,18 @@ Vector33d F_vector(const Vector33d &z, const Vector33d &zi,
   return F;
 }
 
-Matrix33d Fz_matrix(const Vector33d &z, const double &h,
-                    const ModelParameters &params, const ModelGeometry &geom) {
-  Matrix33d Fz;
+MatrixZ Fz_matrix(const VectorZ &z, const double &h,
+                  const ModelParameters &params, const ModelGeometry &geom) {
+  MatrixZ Fz;
   Fz.setZero();
 
-  auto z1 = z.segment<9>(0);
-  auto z4 = z.segment<6>(27);
+  auto z1 = z.segment<layout::n_q>(layout::i_q);
+  auto z4 = z.segment<layout::n_lam>(layout::i_lam);
 
   auto fiz1Tz4z1 = jacobian_lambda_q(z1, z4, geom);
   auto mass = mass_matrix(params);
   auto jacobian = jacobian_matrix(z1, geom);
-  Matrix9d I9;
+  MatrixQ I9;
   I9.setIdentity();
 
   // F1 row
@@ -60,11 +60,11 @@ Matrix33d Fz_matrix(const Vector33d &z, const double &h,
   return Fz;
 }
 
-Vector33d newton_rhapson(const Vector33d &zi, const double &force_value,
-                         const double &h, const ModelParameters &params,
-                         const ModelGeometry &geom) {
+VectorZ newton_rhapson(const VectorZ &zi, const double &force_value,
+                       const double &h, const ModelParameters &params,
+                       const ModelGeometry &geom) {
 
-  Vector33d dz, z;
+  VectorZ dz, z;
   dz.setZero();
   z = zi; // initial guess equal to last iteration
   const int max_iter = 100;

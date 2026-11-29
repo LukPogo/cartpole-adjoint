@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dynamics.hpp"
+#include "layout.hpp"
 #include "simulation.hpp"
 #include <Eigen/Dense>
 
