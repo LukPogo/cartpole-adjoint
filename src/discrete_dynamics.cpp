@@ -1,89 +1,89 @@
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
 
-VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double force_value,
-                 const double h, const ModelParameters &params,
-                 const ModelGeometry &geom) {
+VectorZ F_vector(const VectorZ &z_prev, const VectorZ &z_next,
+                 const double force_value, const double h,
+                 const ModelParameters &params, const ModelGeometry &geom) {
   VectorZ F;
   F.setZero();
-  // z1 = qi+1, z2 = vi+1, z3 = ai+1, z4 = lami+1
-  auto z1 = z.segment<layout::n_q>(layout::i_q);
-  auto z2 = z.segment<layout::n_v>(layout::i_v);
-  auto z3 = z.segment<layout::n_a>(layout::i_a);
-  auto z4 = z.segment<layout::n_lam>(layout::i_lam);
 
-  auto z1i = zi.segment<layout::n_q>(layout::i_q);
-  auto z2i = zi.segment<layout::n_v>(layout::i_v);
+  const auto q_next = z_next.segment<layout::n_q>(layout::i_q);
+  const auto v_next = z_next.segment<layout::n_v>(layout::i_v);
+  const auto a_next = z_next.segment<layout::n_a>(layout::i_a);
+  const auto lam_next = z_next.segment<layout::n_lam>(layout::i_lam);
 
-  auto mass = mass_matrix(params);
-  auto jacobian = constraint_jacobian(z1, geom);
-  auto grav_force = gravitational_forces(params);
-  auto appl_force = external_force(force_value);
-  auto forces = grav_force + appl_force;
-  F.segment<layout::n_q>(layout::i_q) = z1 - z1i - h * z2;
-  F.segment<layout::n_v>(layout::i_v) = z2 - z2i - h * z3;
+  const auto q_prev = z_prev.segment<layout::n_q>(layout::i_q);
+  const auto v_prev = z_prev.segment<layout::n_v>(layout::i_v);
+
+  const auto M = mass_matrix(params);
+  const auto Phi_q = constraint_jacobian(q_next, geom);
+  const auto Q_g = gravitational_forces(params);
+  const auto Q_e = external_force(force_value);
+  const VectorQ Q = Q_g + Q_e;
+  F.segment<layout::n_q>(layout::i_q) = q_next - q_prev - h * v_next;
+  F.segment<layout::n_v>(layout::i_v) = v_next - v_prev - h * a_next;
   F.segment<layout::n_a>(layout::i_a) =
-      mass * z3 + jacobian.transpose() * z4 - forces;
-  F.segment<layout::n_lam>(layout::i_lam) = constraints(z1, geom);
+      M * a_next + Phi_q.transpose() * lam_next - Q;
+  F.segment<layout::n_lam>(layout::i_lam) = constraints(q_next, geom);
 
   return F;
 }
 
-MatrixZ Fz_matrix(const VectorZ &z, const double h,
+MatrixZ Fz_matrix(const VectorZ &z_next, const double h,
                   const ModelParameters &params, const ModelGeometry &geom) {
   MatrixZ Fz;
   Fz.setZero();
 
-  auto z1 = z.segment<layout::n_q>(layout::i_q);
-  auto z4 = z.segment<layout::n_lam>(layout::i_lam);
+  const auto q_next = z_next.segment<layout::n_q>(layout::i_q);
+  const auto lam_next = z_next.segment<layout::n_lam>(layout::i_lam);
 
-  auto fiz1Tz4z1 = dconstraint_jacobian_transposed_lambda_dq(z1, z4, geom);
-  auto mass = mass_matrix(params);
-  auto jacobian = constraint_jacobian(z1, geom);
-  MatrixQ I9;
-  I9.setIdentity();
+  const auto K =
+      dconstraint_jacobian_transposed_lambda_dq(q_next, lam_next, geom);
+  const auto M = mass_matrix(params);
+  const auto Phi_q = constraint_jacobian(q_next, geom);
+  const MatrixQ I = MatrixQ::Identity();
 
   // Fq row
-  Fz.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) = I9;
-  Fz.block<layout::n_q, layout::n_v>(layout::i_q, layout::i_v) = -h * I9;
+  Fz.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) = I;
+  Fz.block<layout::n_q, layout::n_v>(layout::i_q, layout::i_v) = -h * I;
 
   // Fv row
-  Fz.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) = I9;
-  Fz.block<layout::n_v, layout::n_a>(layout::i_v, layout::i_a) = -h * I9;
+  Fz.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) = I;
+  Fz.block<layout::n_v, layout::n_a>(layout::i_v, layout::i_a) = -h * I;
 
   // Fa row
-  Fz.block<layout::n_a, layout::n_q>(layout::i_a, layout::i_q) = fiz1Tz4z1;
-  Fz.block<layout::n_a, layout::n_a>(layout::i_a, layout::i_a) = mass;
+  Fz.block<layout::n_a, layout::n_q>(layout::i_a, layout::i_q) = K;
+  Fz.block<layout::n_a, layout::n_a>(layout::i_a, layout::i_a) = M;
   Fz.block<layout::n_a, layout::n_lam>(layout::i_a, layout::i_lam) =
-      jacobian.transpose();
+      Phi_q.transpose();
 
   // Flam row
-  Fz.block<layout::n_lam, layout::n_q>(layout::i_lam, layout::i_q) = jacobian;
+  Fz.block<layout::n_lam, layout::n_q>(layout::i_lam, layout::i_q) = Phi_q;
 
   return Fz;
 }
 
-VectorZ newton_rhapson(const VectorZ &zi, const double force_value,
+VectorZ newton_rhapson(const VectorZ &z_prev, const double force_value,
                        const double h, const ModelParameters &params,
                        const ModelGeometry &geom) {
 
-  VectorZ dz, z;
+  VectorZ dz, z_next;
   dz.setZero();
-  z = zi;
+  z_next = z_prev;
   const int max_iter = 100;
   const double eps = 1e-6;
 
-  auto Fz = Fz_matrix(z, h, params, geom);
-  auto F = F_vector(z, zi, force_value, h, params, geom);
+  auto Fz = Fz_matrix(z_next, h, params, geom);
+  auto F = F_vector(z_prev, z_next, force_value, h, params, geom);
 
   for (int i = 0; i < max_iter; i++) {
-    Fz = Fz_matrix(z, h, params, geom);
-    F = F_vector(z, zi, force_value, h, params, geom);
+    Fz = Fz_matrix(z_next, h, params, geom);
+    F = F_vector(z_prev, z_next, force_value, h, params, geom);
     dz = Fz.partialPivLu().solve(-F);
-    z += dz;
+    z_next += dz;
     if (dz.norm() < eps && F.norm() < eps)
       break;
   }
 
-  return z;
+  return z_next;
 }
