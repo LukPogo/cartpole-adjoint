@@ -20,10 +20,11 @@ VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double force_value,
   auto grav_force = gravitational_forces(params);
   auto appl_force = external_force(force_value);
   auto forces = grav_force + appl_force;
-  F.segment<9>(0) = mass * z3 + jacobian.transpose() * z4 - forces;
-  F.segment<6>(9) = constraints(z1, geom);
-  F.segment<9>(15) = z1 - z1i - h * z2;
-  F.segment<9>(24) = z2 - z2i - h * z3;
+  F.segment<layout::n_q>(layout::i_q) = z1 - z1i - h * z2;
+  F.segment<layout::n_v>(layout::i_v) = z2 - z2i - h * z3;
+  F.segment<layout::n_a>(layout::i_a) =
+      mass * z3 + jacobian.transpose() * z4 - forces;
+  F.segment<layout::n_lam>(layout::i_lam) = constraints(z1, geom);
 
   return F;
 }
@@ -42,21 +43,22 @@ MatrixZ Fz_matrix(const VectorZ &z, const double h,
   MatrixQ I9;
   I9.setIdentity();
 
-  // F1 row
-  Fz.block<9, 9>(0, 0) = fiz1Tz4z1;
-  Fz.block<9, 9>(0, 18) = mass;
-  Fz.block<9, 6>(0, 27) = jacobian.transpose();
+  // Fq row
+  Fz.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) = I9;
+  Fz.block<layout::n_q, layout::n_v>(layout::i_q, layout::i_v) = -h * I9;
 
-  // F2 row
-  Fz.block<6, 9>(9, 0) = jacobian;
+  // Fv row
+  Fz.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) = I9;
+  Fz.block<layout::n_v, layout::n_a>(layout::i_v, layout::i_a) = -h * I9;
 
-  // F3 row
-  Fz.block<9, 9>(15, 0) = I9;
-  Fz.block<9, 9>(15, 9) = -h * I9;
+  // Fa row
+  Fz.block<layout::n_a, layout::n_q>(layout::i_a, layout::i_q) = fiz1Tz4z1;
+  Fz.block<layout::n_a, layout::n_a>(layout::i_a, layout::i_a) = mass;
+  Fz.block<layout::n_a, layout::n_lam>(layout::i_a, layout::i_lam) =
+      jacobian.transpose();
 
-  // F4 row
-  Fz.block<9, 9>(24, 9) = I9;
-  Fz.block<9, 9>(24, 18) = -h * I9;
+  // Flam row
+  Fz.block<layout::n_lam, layout::n_q>(layout::i_lam, layout::i_q) = jacobian;
 
   return Fz;
 }
@@ -67,9 +69,9 @@ VectorZ newton_rhapson(const VectorZ &zi, const double force_value,
 
   VectorZ dz, z;
   dz.setZero();
-  z = zi; // initial guess equal to last iteration
+  z = zi;
   const int max_iter = 100;
-  const double eps = 1e-6; // Lesser than constraint error
+  const double eps = 1e-6;
 
   auto Fz = Fz_matrix(z, h, params, geom);
   auto F = F_vector(z, zi, force_value, h, params, geom);
