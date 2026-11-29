@@ -1,4 +1,5 @@
 #include "simulation.hpp"
+#include "dynamics.hpp"
 
 DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                                     const ModelParameters &params,
@@ -12,7 +13,7 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
 
   const double h = sim_params.h;
   const int N = sim_params.N;
-  const bool with_Baumgarte = sim_params.with_Baumgarte;
+  const BaumgarteParameters baum_params = sim_params.baum_params;
 
   auto time = sim_params.time;
 
@@ -35,14 +36,14 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
 
   qdd_history.row(0) =
       state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
-                const_force, with_Baumgarte, params, geom)
+                const_force, baum_params, params, geom)
           .tail<layout::n_v>()
           .transpose();
   auto system = [&](const VectorQV &y, VectorQV &dydt, double t) {
     auto q_vector = y.segment<layout::n_q>(layout::i_q);
     auto qd_vector = y.segment<layout::n_v>(layout::i_v);
-    dydt = state_dot(qd_vector, q_vector, const_force, with_Baumgarte, params,
-                     geom);
+    dydt =
+        state_dot(qd_vector, q_vector, const_force, baum_params, params, geom);
   };
 
   for (int i = 0; i < N; i++) {
@@ -51,7 +52,7 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
     state_history.row(i + 1) = state.transpose();
     energy_history(i + 1) = total_energy(state, params);
     auto dydt = state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
-                          const_force, with_Baumgarte, params, geom);
+                          const_force, baum_params, params, geom);
     qdd_history.row(i + 1) = dydt.tail<layout::n_v>().transpose();
     control_history(i) = const_force;
   }

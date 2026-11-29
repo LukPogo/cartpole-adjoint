@@ -17,10 +17,10 @@ int test_discrete_step() {
 
   auto pi = std::numbers::pi;
 
-  Eigen::Vector3d theta;
-  theta << 0.2, -pi / 3, -2 * pi / 3;
+  Eigen::Vector3d in_coords;
+  in_coords << 0.2, -pi / 3, -2 * pi / 3;
 
-  q_init = forward_kinematics(theta, geom);
+  q_init = forward_kinematics(in_coords, geom);
 
   Eigen::Vector<double, 33> z_init;
   z_init.setZero();

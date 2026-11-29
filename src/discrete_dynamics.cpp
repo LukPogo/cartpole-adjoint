@@ -1,7 +1,8 @@
 #include "discrete_dynamics.hpp"
+#include "dynamics.hpp"
 
-VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double &force_value,
-                 const double &h, const ModelParameters &params,
+VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double force_value,
+                 const double h, const ModelParameters &params,
                  const ModelGeometry &geom) {
   VectorZ F;
   F.setZero();
@@ -15,19 +16,19 @@ VectorZ F_vector(const VectorZ &z, const VectorZ &zi, const double &force_value,
   auto z2i = zi.segment<layout::n_v>(layout::i_v);
 
   auto mass = mass_matrix(params);
-  auto jacobian = jacobian_matrix(z1, geom);
+  auto jacobian = constraint_jacobian(z1, geom);
   auto grav_force = gravitational_forces(params);
   auto appl_force = external_force(force_value);
   auto forces = grav_force + appl_force;
   F.segment<9>(0) = mass * z3 + jacobian.transpose() * z4 - forces;
-  F.segment<6>(9) = phi_constraint_vector(z1, geom);
+  F.segment<6>(9) = constraints(z1, geom);
   F.segment<9>(15) = z1 - z1i - h * z2;
   F.segment<9>(24) = z2 - z2i - h * z3;
 
   return F;
 }
 
-MatrixZ Fz_matrix(const VectorZ &z, const double &h,
+MatrixZ Fz_matrix(const VectorZ &z, const double h,
                   const ModelParameters &params, const ModelGeometry &geom) {
   MatrixZ Fz;
   Fz.setZero();
@@ -35,9 +36,9 @@ MatrixZ Fz_matrix(const VectorZ &z, const double &h,
   auto z1 = z.segment<layout::n_q>(layout::i_q);
   auto z4 = z.segment<layout::n_lam>(layout::i_lam);
 
-  auto fiz1Tz4z1 = jacobian_lambda_q(z1, z4, geom);
+  auto fiz1Tz4z1 = dconstraint_jacobian_transposed_lambda_dq(z1, z4, geom);
   auto mass = mass_matrix(params);
-  auto jacobian = jacobian_matrix(z1, geom);
+  auto jacobian = constraint_jacobian(z1, geom);
   MatrixQ I9;
   I9.setIdentity();
 
@@ -60,8 +61,8 @@ MatrixZ Fz_matrix(const VectorZ &z, const double &h,
   return Fz;
 }
 
-VectorZ newton_rhapson(const VectorZ &zi, const double &force_value,
-                       const double &h, const ModelParameters &params,
+VectorZ newton_rhapson(const VectorZ &zi, const double force_value,
+                       const double h, const ModelParameters &params,
                        const ModelGeometry &geom) {
 
   VectorZ dz, z;

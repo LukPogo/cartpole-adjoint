@@ -1,4 +1,5 @@
 #include "analysis.hpp"
+#include "dynamics.hpp"
 
 PhiData calculate_phi_data(const DynamicsSimResult &sim,
                            const ModelGeometry &geom) {
@@ -15,11 +16,11 @@ PhiData calculate_phi_data(const DynamicsSimResult &sim,
     auto q_vector = state.segment<layout::n_q>(layout::i_q);
     auto qd_vector = state.segment<layout::n_v>(layout::i_v);
     auto qdd_vector = qdd_history.row(i).transpose();
-    auto phi_vector = phi_constraint_vector(q_vector, geom);
+    auto phi_vector = constraints(q_vector, geom);
     phi_pos(i) = phi_vector.norm();
-    auto phi_q = jacobian_matrix(q_vector, geom);
+    auto phi_q = constraint_jacobian(q_vector, geom);
     phi_vel(i) = (phi_q * qd_vector).norm();
-    auto gamma = gamma_vector(qd_vector, q_vector, geom);
+    auto gamma = acceleration_constraint_rhs(qd_vector, q_vector, geom);
     phi_acc(i) = (phi_q * qdd_vector - gamma).norm();
   }
 

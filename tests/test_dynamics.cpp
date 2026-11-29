@@ -23,7 +23,7 @@ int test_geometrical_jacobian() {
 
   q_init = forward_kinematics(theta, geom);
 
-  const auto jacobian = jacobian_matrix(q_init, geom);
+  const auto jacobian = constraint_jacobian(q_init, geom);
 
   // Part where i calculate numerical jacobian
   double h = 1e-5;
@@ -42,9 +42,9 @@ int test_geometrical_jacobian() {
     q_vector_plus(i) += h;
     q_vector_minus(i) -= h;
 
-    auto jacobian_col = (phi_constraint_vector(q_vector_plus, geom) -
-                         phi_constraint_vector(q_vector_minus, geom)) /
-                        (2 * h);
+    auto jacobian_col =
+        (constraints(q_vector_plus, geom) - constraints(q_vector_minus, geom)) /
+        (2 * h);
     numerical_jacobian.col(i) = jacobian_col;
   }
 

@@ -1,16 +1,11 @@
 #pragma once
 
+#include "dynamics.hpp"
 #include <Eigen/Dense>
 #include <numbers>
 
 enum class Analysis { dynamics, adjoint, mpc };
 enum class SolverType { rk4, implicit_euler, newmark };
-
-struct BaumgarteParameters {
-  bool enabled = true;
-  double alpha = 5;
-  double beta = 5;
-};
 
 struct SimulationTimeParameters {
   double t0 = 0;
@@ -41,5 +36,5 @@ struct Scenario {
 };
 
 namespace simulation_scenarios {
-inline const Scenario basic{};
+inline const Scenario basic{.baumgarte{.enabled = true, .alpha = 5, .beta = 5}};
 }
