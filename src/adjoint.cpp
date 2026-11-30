@@ -1,4 +1,5 @@
 #include "adjoint.hpp"
+#include "discrete_dynamics.hpp"
 
 // What does adjoint need in order to function
 
@@ -30,7 +31,7 @@ Matrix33d return_dFi_1dzi(const Vector33d &z, const double &h,
                           const ModelParameters &params,
                           const ModelGeometry &geom) {
 
-  Matrix33d dFi_1dzi = Fz_matrix(z, h, params, geom);
+  Matrix33d dFi_1dzi = dF_dz_next(z, h, params, geom);
 
   return dFi_1dzi;
 }

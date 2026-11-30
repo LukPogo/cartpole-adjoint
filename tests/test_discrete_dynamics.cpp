@@ -28,9 +28,9 @@ int test_discrete_step() {
   z_init.segment<9>(0) = q_init;
   z_init.segment<9>(9) = qd_init;
 
-  auto z = newton_rhapson(z_init, 0.2, 0.01, params, geom).z_next;
+  auto z = solve_step(z_init, 0.2, 0.01, params, geom).z_next;
 
-  auto F = F_vector(z, z_init, 0.2, 0.01, params, geom);
+  auto F = step_residual(z_init, z, 0.2, 0.01, params, geom);
 
   std::cout << "Whole z_i+1 vector: " << std::endl;
   std::cout << z << std::endl;

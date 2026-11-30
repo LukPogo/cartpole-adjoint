@@ -3,9 +3,10 @@
 #include <sstream>
 #include <stdexcept>
 
-VectorZ F_vector(const VectorZ &z_prev, const VectorZ &z_next,
-                 const double force_value, const double h,
-                 const ModelParameters &params, const ModelGeometry &geom) {
+VectorZ step_residual(const VectorZ &z_prev, const VectorZ &z_next,
+                      const double force_value, const double h,
+                      const ModelParameters &params,
+                      const ModelGeometry &geom) {
   VectorZ F;
   F.setZero();
 
@@ -31,10 +32,10 @@ VectorZ F_vector(const VectorZ &z_prev, const VectorZ &z_next,
   return F;
 }
 
-MatrixZ Fz_matrix(const VectorZ &z_next, const double h,
-                  const ModelParameters &params, const ModelGeometry &geom) {
-  MatrixZ Fz;
-  Fz.setZero();
+MatrixZ dF_dz_next(const VectorZ &z_next, const double h,
+                   const ModelParameters &params, const ModelGeometry &geom) {
+  MatrixZ A;
+  A.setZero();
 
   const auto q_next = z_next.segment<layout::n_q>(layout::i_q);
   const auto lam_next = z_next.segment<layout::n_lam>(layout::i_lam);
@@ -46,26 +47,26 @@ MatrixZ Fz_matrix(const VectorZ &z_next, const double h,
   const MatrixQ I = MatrixQ::Identity();
 
   // Fq row
-  Fz.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) = I;
-  Fz.block<layout::n_q, layout::n_v>(layout::i_q, layout::i_v) = -h * I;
+  A.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) = I;
+  A.block<layout::n_q, layout::n_v>(layout::i_q, layout::i_v) = -h * I;
 
   // Fv row
-  Fz.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) = I;
-  Fz.block<layout::n_v, layout::n_a>(layout::i_v, layout::i_a) = -h * I;
+  A.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) = I;
+  A.block<layout::n_v, layout::n_a>(layout::i_v, layout::i_a) = -h * I;
 
   // Fa row
-  Fz.block<layout::n_a, layout::n_q>(layout::i_a, layout::i_q) = K;
-  Fz.block<layout::n_a, layout::n_a>(layout::i_a, layout::i_a) = M;
-  Fz.block<layout::n_a, layout::n_lam>(layout::i_a, layout::i_lam) =
+  A.block<layout::n_a, layout::n_q>(layout::i_a, layout::i_q) = K;
+  A.block<layout::n_a, layout::n_a>(layout::i_a, layout::i_a) = M;
+  A.block<layout::n_a, layout::n_lam>(layout::i_a, layout::i_lam) =
       Phi_q.transpose();
 
   // Flam row
-  Fz.block<layout::n_lam, layout::n_q>(layout::i_lam, layout::i_q) = Phi_q;
+  A.block<layout::n_lam, layout::n_q>(layout::i_lam, layout::i_q) = Phi_q;
 
-  return Fz;
+  return A;
 }
 
-Eigen::Vector<double, 4> block_norm(const VectorZ &F) {
+Eigen::Vector<double, 4> qvalam_norm(const VectorZ &F) {
   Eigen::Vector<double, 4> blocks;
   blocks(0) = F.segment<layout::n_q>(layout::i_q).norm();
   blocks(1) = F.segment<layout::n_v>(layout::i_v).norm();
@@ -74,9 +75,9 @@ Eigen::Vector<double, 4> block_norm(const VectorZ &F) {
   return blocks;
 }
 
-NRResult newton_rhapson(const VectorZ &z_prev, const double force_value,
-                        const double h, const ModelParameters &params,
-                        const ModelGeometry &geom) {
+StepResult solve_step(const VectorZ &z_prev, const double force_value,
+                      const double h, const ModelParameters &params,
+                      const ModelGeometry &geom) {
 
   VectorZ dz, z_next;
   dz.setZero();
@@ -85,22 +86,22 @@ NRResult newton_rhapson(const VectorZ &z_prev, const double force_value,
   const double eps = 1e-6;
 
   VectorZ F;
-  int i;
+  int iter;
 
-  for (i = 0; i < max_iter; i++) {
-    F = F_vector(z_prev, z_next, force_value, h, params, geom);
+  for (iter = 0; iter < max_iter; iter++) {
+    F = step_residual(z_prev, z_next, force_value, h, params, geom);
     if (dz.norm() < eps && F.norm() < eps)
       break;
-    auto Fz = Fz_matrix(z_next, h, params, geom);
-    dz = Fz.partialPivLu().solve(-F);
+    const auto A = dF_dz_next(z_next, h, params, geom);
+    dz = A.partialPivLu().solve(-F);
     z_next += dz;
   }
-  if (i >= max_iter) {
+  if (iter >= max_iter) {
     std::ostringstream msg;
-    msg << "maximum iteration violated, block_norm: "
-        << block_norm(F).transpose();
+    msg << "maximum iteration exceeded, q, v, a, lam norms: "
+        << qvalam_norm(F).transpose();
     throw std::runtime_error(msg.str());
   }
 
-  return NRResult{.z_next = z_next, .F_norms = block_norm(F), .iter = i};
+  return StepResult{.z_next = z_next, .F_norms = qvalam_norm(F), .iter = iter};
 }
