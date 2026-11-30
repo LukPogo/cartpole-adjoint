@@ -1,5 +1,7 @@
 #include "simulation.hpp"
+#include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
+#include "energy.hpp"
 
 DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                                     const ModelParameters &params,

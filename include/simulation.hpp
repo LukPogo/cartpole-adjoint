@@ -1,29 +1,27 @@
 #pragma once
 
-#include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
-#include "energy.hpp"
-#include "kinematics.hpp"
 #include "layout.hpp"
 #include "model.hpp"
 
 #include <Eigen/Dense>
 #include <boost/numeric/odeint.hpp>
+#include <cmath>
 
 struct SimulationParameters {
   const double t0;
-  const double tk;
+  const double tk_requested;
   const double h;
   const BaumgarteParameters baum_params;
   const int N;
   Eigen::VectorXd time;
 
 public:
-  SimulationParameters(double t0, double tk, double h,
+  SimulationParameters(double t0, double tk_requested, double h,
                        BaumgarteParameters baum_params)
-      : t0(t0), tk(tk), h(h), baum_params(baum_params),
-        N(static_cast<int>(std::floor((tk - t0) / h))),
-        time(Eigen::VectorXd::LinSpaced(N + 1, t0, tk)) {}
+      : t0(t0), tk_requested(tk_requested), h(h), baum_params(baum_params),
+        N(static_cast<int>(std::ceil((tk_requested - t0) / h - 1e-6))),
+        time(Eigen::VectorXd::LinSpaced(N + 1, t0, t0 + N * h)) {}
 };
 
 struct DynamicsSimResult {
