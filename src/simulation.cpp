@@ -87,20 +87,9 @@ DynamicsSimResult simulate_discrete_dynamics(
   // Force = input should be given as a function argument in time or as Vector
   double const_force = 2;
 
-  const auto dae_step_0 =
-      solve_dae(state_init.segment<layout::n_v>(layout::i_v),
-                state_init.segment<layout::n_q>(layout::i_q), const_force,
-                BaumgarteParameters{}, params, geom);
+  VectorZ z = prepare_z_0(state_init, const_force, params, geom);
 
-  qdd_history.row(0) = dae_step_0.qdd.transpose();
-
-  VectorZ z_init;
-  z_init.segment<layout::n_qv>(layout::i_q) = state_init;
-  z_init.segment<layout::n_a + layout::n_lam>(layout::i_a) << dae_step_0.qdd,
-      dae_step_0.lam;
-
-  VectorZ z;
-  z = z_init;
+  qdd_history.row(0) = z.segment<layout::n_a>(layout::i_a).transpose();
 
   for (int i = 0; i < N; i++) {
     z = solve_step(z, const_force, h, params, geom).z_next;

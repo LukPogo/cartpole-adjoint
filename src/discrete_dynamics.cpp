@@ -1,7 +1,23 @@
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
+#include "model.hpp"
 #include <sstream>
 #include <stdexcept>
+
+VectorZ prepare_z_0(const VectorQV &state_init, const double u_0,
+                    const ModelParameters &params, const ModelGeometry &geom) {
+  const auto dae_step_0 =
+      solve_dae(state_init.segment<layout::n_v>(layout::i_v),
+                state_init.segment<layout::n_q>(layout::i_q), u_0,
+                BaumgarteParameters{}, params, geom);
+
+  VectorZ z_0;
+  z_0.segment<layout::n_qv>(layout::i_q) = state_init;
+  z_0.segment<layout::n_a + layout::n_lam>(layout::i_a) << dae_step_0.qdd,
+      dae_step_0.lam;
+
+  return z_0;
+}
 
 VectorZ step_residual(const VectorZ &z_prev, const VectorZ &z_next,
                       const double force_value, const double h,
