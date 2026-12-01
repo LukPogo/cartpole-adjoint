@@ -1,4 +1,5 @@
 #include "simulation.hpp"
+#include "analysis.hpp"
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
 #include "energy.hpp"
@@ -11,7 +12,6 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
   odeint::runge_kutta4<VectorQV, double, VectorQV, double,
                        odeint::vector_space_algebra>
       stepper;
-  // Simulation parameters should be given as an input
 
   const double h = sim_params.h;
   const int N = sim_params.N;
@@ -63,12 +63,6 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                            energy_history};
 }
 
-struct DiscreteDynamicsResult {
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
-  Eigen::Matrix<double, Eigen::Dynamic, 4> F_norms_history;
-  Eigen::VectorXi iter_history;
-};
-
 DiscreteDynamicsResult discrete_dynamics_forward(
     const VectorZ &z_0, const Eigen::Vector<double, Eigen::Dynamic> &u,
     const double h, const ModelParameters &params, const ModelGeometry &geom) {
@@ -105,27 +99,13 @@ DynamicsSimResult simulate_discrete_dynamics(
 
   auto time = sim_params.time;
 
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history(
-      N + 1, layout::n_qv);
-  Eigen::Vector<double, Eigen::Dynamic> energy_history(N + 1);
-
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_a> qdd_history(N + 1,
-                                                                 layout::n_a);
-
   double const_force = 2;
   Eigen::Vector<double, Eigen::Dynamic> u(N);
   u.setConstant(const_force);
 
   const VectorZ z_0 = prepare_z_0(state_init, u(0), params, geom);
 
-  const auto solution = discrete_dynamics_forward(z_0, u, h, params, geom);
+  const auto ddres = discrete_dynamics_forward(z_0, u, h, params, geom);
 
-  state_history = solution.z_history.leftCols<layout::n_qv>();
-
-  for (int i = 0; i < state_history.rows(); i++) {
-    energy_history(i) = total_energy(state_history.row(i).transpose(), params);
-  }
-  qdd_history = solution.z_history.middleCols<layout::n_a>(layout::i_a);
-
-  return DynamicsSimResult{time, state_history, u, qdd_history, energy_history};
+  return process_discrete_solution(ddres, time, u, params);
 }

@@ -32,6 +32,12 @@ struct DynamicsSimResult {
   Eigen::VectorXd energy;
 };
 
+struct DiscreteDynamicsResult {
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
+  Eigen::Matrix<double, Eigen::Dynamic, 4> F_norms_history;
+  Eigen::VectorXi iter_history;
+};
+
 DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                                     const ModelParameters &params,
                                     const ModelGeometry &geom,
@@ -40,3 +46,7 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
 DynamicsSimResult simulate_discrete_dynamics(
     const VectorQV &state_init, const ModelParameters &params,
     const ModelGeometry &geom, const SimulationParameters &sim_params);
+
+DiscreteDynamicsResult discrete_dynamics_forward(
+    const VectorZ &z_0, const Eigen::Vector<double, Eigen::Dynamic> &u,
+    const double h, const ModelParameters &params, const ModelGeometry &geom);

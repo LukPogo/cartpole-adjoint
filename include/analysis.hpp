@@ -1,7 +1,5 @@
 #pragma once
 
-#include "dynamics.hpp"
-#include "layout.hpp"
 #include "simulation.hpp"
 #include <Eigen/Dense>
 
@@ -13,3 +11,8 @@ struct PhiData {
 
 PhiData calculate_phi_data(const DynamicsSimResult &sim,
                            const ModelGeometry &geom);
+
+DynamicsSimResult process_discrete_solution(const DiscreteDynamicsResult &ddres,
+                                            const Eigen::VectorXd &time,
+                                            const Eigen::VectorXd &u,
+                                            const ModelParameters &params);
