@@ -63,6 +63,39 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
                            energy_history};
 }
 
+struct DiscreteDynamicsResult {
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
+  Eigen::Matrix<double, Eigen::Dynamic, 4> F_norms_history;
+  Eigen::VectorXi iter_history;
+};
+
+DiscreteDynamicsResult discrete_dynamics_forward(
+    const VectorZ &z_0, const Eigen::Vector<double, Eigen::Dynamic> &u,
+    const double h, const ModelParameters &params, const ModelGeometry &geom) {
+
+  const int N = int(u.size());
+  DiscreteDynamicsResult res{
+      .z_history = Eigen::Matrix<double, Eigen::Dynamic, layout::n_z>(
+          N + 1, layout::n_z),
+      .F_norms_history = Eigen::Matrix<double, Eigen::Dynamic, 4>(N, 4),
+      .iter_history = Eigen::VectorXi(N)};
+
+  res.z_history.row(0) = z_0.transpose();
+
+  VectorZ z = z_0;
+
+  for (int i = 0; i < N; i++) {
+    const double force_value = u(i);
+    const StepResult solution = solve_step(z, force_value, h, params, geom);
+    z = solution.z_next;
+    res.z_history.row(i + 1) = z.transpose();
+    res.F_norms_history.row(i) = solution.F_norms.transpose();
+    res.iter_history(i) = solution.iter;
+  }
+
+  return res;
+}
+
 DynamicsSimResult simulate_discrete_dynamics(
     const VectorQV &state_init, const ModelParameters &params,
     const ModelGeometry &geom, const SimulationParameters &sim_params) {
@@ -75,29 +108,24 @@ DynamicsSimResult simulate_discrete_dynamics(
   Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history(
       N + 1, layout::n_qv);
   Eigen::Vector<double, Eigen::Dynamic> energy_history(N + 1);
-  Eigen::Vector<double, Eigen::Dynamic> control_history(N);
 
   Eigen::Matrix<double, Eigen::Dynamic, layout::n_a> qdd_history(N + 1,
                                                                  layout::n_a);
 
-  state_history.row(0) = state_init.transpose();
-
-  energy_history(0) = total_energy(state_init, params);
-
-  // Force = input should be given as a function argument in time or as Vector
   double const_force = 2;
+  Eigen::Vector<double, Eigen::Dynamic> u(N);
+  u.setConstant(const_force);
 
-  VectorZ z = prepare_z_0(state_init, const_force, params, geom);
+  const VectorZ z_0 = prepare_z_0(state_init, u(0), params, geom);
 
-  qdd_history.row(0) = z.segment<layout::n_a>(layout::i_a).transpose();
+  const auto solution = discrete_dynamics_forward(z_0, u, h, params, geom);
 
-  for (int i = 0; i < N; i++) {
-    z = solve_step(z, const_force, h, params, geom).z_next;
-    state_history.row(i + 1) = z.head<layout::n_qv>().transpose();
-    energy_history(i + 1) = total_energy(z.head<layout::n_qv>(), params);
-    qdd_history.row(i + 1) = z.segment<layout::n_a>(layout::i_a).transpose();
-    control_history(i) = const_force;
+  state_history = solution.z_history.leftCols<layout::n_qv>();
+
+  for (int i = 0; i < state_history.rows(); i++) {
+    energy_history(i) = total_energy(state_history.row(i).transpose(), params);
   }
-  return DynamicsSimResult{time, state_history, control_history, qdd_history,
-                           energy_history};
+  qdd_history = solution.z_history.middleCols<layout::n_a>(layout::i_a);
+
+  return DynamicsSimResult{time, state_history, u, qdd_history, energy_history};
 }
