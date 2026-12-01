@@ -3,11 +3,16 @@
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
 #include "energy.hpp"
+#include "process_presets.hpp"
 
-DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
-                                    const ModelParameters &params,
-                                    const ModelGeometry &geom,
-                                    const SimulationParameters &sim_params) {
+DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
+                                    const BaumgarteParameters &baum_params) {
+
+  const auto &state_init = proc_preset.state_init;
+  const auto &params = proc_preset.params;
+  const auto &geom = proc_preset.geom;
+  const auto &sim_params = proc_preset.sim_params;
+
   namespace odeint = boost::numeric::odeint;
   odeint::runge_kutta4<VectorQV, double, VectorQV, double,
                        odeint::vector_space_algebra>
@@ -15,7 +20,6 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
 
   const double h = sim_params.h;
   const int N = sim_params.N;
-  const BaumgarteParameters baum_params = sim_params.baum_params;
 
   auto time = sim_params.time;
 
@@ -34,7 +38,7 @@ DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
 
   energy_history(0) = total_energy(state, params);
 
-  double const_force = 2;
+  double const_force = proc_preset.u(0);
 
   qdd_history.row(0) =
       state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
@@ -90,18 +94,18 @@ DiscreteDynamicsResult discrete_dynamics_forward(
   return res;
 }
 
-DynamicsSimResult simulate_discrete_dynamics(
-    const VectorQV &state_init, const ModelParameters &params,
-    const ModelGeometry &geom, const SimulationParameters &sim_params) {
+DynamicsSimResult
+simulate_discrete_dynamics(const ProcessedPreset &proc_preset) {
+
+  const auto &state_init = proc_preset.state_init;
+  const auto &params = proc_preset.params;
+  const auto &geom = proc_preset.geom;
+  const auto &sim_params = proc_preset.sim_params;
+  const auto &u = proc_preset.u;
 
   const double h = sim_params.h;
-  const int N = sim_params.N;
 
   auto time = sim_params.time;
-
-  double const_force = 2;
-  Eigen::Vector<double, Eigen::Dynamic> u(N);
-  u.setConstant(const_force);
 
   const VectorZ z_0 = prepare_z_0(state_init, u(0), params, geom);
 

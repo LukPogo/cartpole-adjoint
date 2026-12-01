@@ -37,4 +37,6 @@ struct Scenario {
 
 namespace simulation_scenarios {
 inline const Scenario basic{.baumgarte{.enabled = true, .alpha = 5, .beta = 5}};
-}
+inline const Scenario basic_discrete{
+    .sim_type{.solver_type = SolverType::implicit_euler}};
+} // namespace simulation_scenarios

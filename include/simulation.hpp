@@ -8,18 +8,18 @@
 #include <boost/numeric/odeint.hpp>
 #include <cmath>
 
+struct ProcessedPreset;
+
 struct SimulationParameters {
-  const double t0;
-  const double tk_requested;
-  const double h;
-  const BaumgarteParameters baum_params;
-  const int N;
+  double t0;
+  double tk_requested;
+  double h;
+  int N;
   Eigen::VectorXd time;
 
 public:
-  SimulationParameters(double t0, double tk_requested, double h,
-                       BaumgarteParameters baum_params)
-      : t0(t0), tk_requested(tk_requested), h(h), baum_params(baum_params),
+  SimulationParameters(double t0, double tk_requested, double h)
+      : t0(t0), tk_requested(tk_requested), h(h),
         N(static_cast<int>(std::ceil((tk_requested - t0) / h - 1e-6))),
         time(Eigen::VectorXd::LinSpaced(N + 1, t0, t0 + N * h)) {}
 };
@@ -38,14 +38,11 @@ struct DiscreteDynamicsResult {
   Eigen::VectorXi iter_history;
 };
 
-DynamicsSimResult simulate_dynamics(const VectorQV &state_init,
-                                    const ModelParameters &params,
-                                    const ModelGeometry &geom,
-                                    const SimulationParameters &sim_params);
+DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
+                                    const BaumgarteParameters &baum_params);
 
-DynamicsSimResult simulate_discrete_dynamics(
-    const VectorQV &state_init, const ModelParameters &params,
-    const ModelGeometry &geom, const SimulationParameters &sim_params);
+DynamicsSimResult
+simulate_discrete_dynamics(const ProcessedPreset &proc_preset);
 
 DiscreteDynamicsResult discrete_dynamics_forward(
     const VectorZ &z_0, const Eigen::Vector<double, Eigen::Dynamic> &u,
