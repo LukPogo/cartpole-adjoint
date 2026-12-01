@@ -17,9 +17,8 @@ void save_phi_data(HighFive::File &file, const PhiData &data) {
 
 void save_simulation(const std::filesystem::path &path,
                      const DynamicsSimResult &res, const PhiData &data) {
-  HighFive::File file(path.string(), HighFive::File::Truncate);
-
   std::filesystem::create_directories(path.parent_path());
+  HighFive::File file(path.string(), HighFive::File::Truncate);
 
   save_dynamics_data(file, res);
   save_phi_data(file, data);

@@ -1,6 +1,5 @@
 #include "dynamics.hpp"
 #include "helpers.hpp"
-#include "process_presets.hpp"
 
 MatrixQ mass_matrix(const ModelParameters &params) {
   VectorQ M_diagonal;
