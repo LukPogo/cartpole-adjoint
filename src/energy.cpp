@@ -1,6 +1,5 @@
-// Calculate energy vector in time, then save it in SimulationResult
-
 #include "energy.hpp"
+#include "dynamics.hpp"
 
 double potential_energy(const VectorQV &state, const ModelParameters &params) {
   double y1 = state(layout::q::y1);

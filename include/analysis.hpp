@@ -9,10 +9,11 @@ struct PhiData {
   Eigen::VectorXd phi_acc;
 };
 
-PhiData calculate_phi_data(const DynamicsSimResult &sim,
-                           const ModelGeometry &geom);
+struct PostSimulationData {
+  PhiData phi_data;
+  Eigen::VectorXd energy_data;
+};
 
-DynamicsSimResult process_discrete_solution(const DiscreteDynamicsResult &ddres,
-                                            const Eigen::VectorXd &time,
-                                            const Eigen::VectorXd &u,
-                                            const ModelParameters &params);
+PostSimulationData calculate_post_simulation_data(const DynamicsSimResult &sim,
+                                                  const ModelParameters &params,
+                                                  const ModelGeometry &geom);

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "discrete_dynamics.hpp"
-#include "dynamics.hpp"
 #include "layout.hpp"
 #include "model.hpp"
 #include "presets.hpp"

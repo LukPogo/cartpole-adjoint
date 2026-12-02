@@ -2,7 +2,6 @@
 
 #include <Eigen/Dense>
 
-#include "dynamics.hpp"
 #include "layout.hpp"
 #include "model.hpp"
 

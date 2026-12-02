@@ -1,11 +1,14 @@
 #include "data.hpp"
+#include "analysis.hpp"
 
-void save_dynamics_data(HighFive::File &file, const DynamicsSimResult &res) {
+void save_dynamics_data(HighFive::File &file, const DynamicsSimResult &res,
+                        const Eigen::VectorXd &energy) {
 
-  file.createDataSet("time", res.time);
-  file.createDataSet("states", res.states);
-  file.createDataSet("controls", res.controls);
-  file.createDataSet("energy", res.energy);
+  file.createDataSet("time", res.common_history.time);
+  file.createDataSet(
+      "states", res.common_history.z_history.leftCols<layout::n_qv>().eval());
+  file.createDataSet("controls", res.u_history);
+  file.createDataSet("energy", energy);
 }
 
 void save_phi_data(HighFive::File &file, const PhiData &data) {
@@ -16,10 +19,11 @@ void save_phi_data(HighFive::File &file, const PhiData &data) {
 }
 
 void save_simulation(const std::filesystem::path &path,
-                     const DynamicsSimResult &res, const PhiData &data) {
+                     const DynamicsSimResult &res,
+                     const PostSimulationData &data) {
   std::filesystem::create_directories(path.parent_path());
   HighFive::File file(path.string(), HighFive::File::Truncate);
 
-  save_dynamics_data(file, res);
-  save_phi_data(file, data);
+  save_dynamics_data(file, res, data.energy_data);
+  save_phi_data(file, data.phi_data);
 }

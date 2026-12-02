@@ -7,6 +7,7 @@
 #include <Eigen/Dense>
 #include <boost/numeric/odeint.hpp>
 #include <cmath>
+#include <optional>
 
 struct ProcessedPreset;
 
@@ -24,18 +25,25 @@ public:
         time(Eigen::VectorXd::LinSpaced(N + 1, t0, t0 + N * h)) {}
 };
 
-struct DynamicsSimResult {
+struct CommonNodalSimResult {
   Eigen::VectorXd time;
-  Eigen::MatrixXd states;
-  Eigen::VectorXd controls;
-  Eigen::MatrixXd qdd_his;
-  Eigen::VectorXd energy;
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
+};
+
+struct ImplicitSpecificResult {
+  Eigen::Matrix<double, Eigen::Dynamic, 4> F_norms_history;
+  Eigen::VectorXi iter_history;
 };
 
 struct DiscreteDynamicsResult {
   Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
-  Eigen::Matrix<double, Eigen::Dynamic, 4> F_norms_history;
-  Eigen::VectorXi iter_history;
+  ImplicitSpecificResult implicit_history;
+};
+
+struct DynamicsSimResult {
+  CommonNodalSimResult common_history;
+  Eigen::VectorXd u_history;
+  std::optional<ImplicitSpecificResult> implicit_history;
 };
 
 DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,

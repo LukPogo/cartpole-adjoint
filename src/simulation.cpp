@@ -2,7 +2,6 @@
 #include "analysis.hpp"
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
-#include "energy.hpp"
 #include "process_presets.hpp"
 
 DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
@@ -21,30 +20,22 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
   const double h = sim_params.h;
   const int N = sim_params.N;
 
-  auto time = sim_params.time;
-
   VectorQV state;
   state = state_init;
 
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history(
-      N + 1, layout::n_qv);
-  Eigen::Vector<double, Eigen::Dynamic> energy_history(N + 1);
-  Eigen::Vector<double, Eigen::Dynamic> control_history(N);
+  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history(N + 1,
+                                                               layout::n_z);
 
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_v> qdd_history(N + 1,
-                                                                 layout::n_v);
-
-  state_history.row(0) = state_init.transpose();
-
-  energy_history(0) = total_energy(state, params);
+  z_history.row(0).segment<layout::n_qv>(layout::i_q) = state_init.transpose();
 
   double u_k = proc_preset.u(0);
 
-  qdd_history.row(0) =
-      state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(), u_k,
-                baum_params, params, geom)
-          .tail<layout::n_v>()
-          .transpose();
+  auto dae = solve_dae(state.tail<layout::n_v>(), state.head<layout::n_q>(),
+                       u_k, baum_params, params, geom);
+
+  z_history.row(0).segment<layout::n_a>(layout::i_a) = dae.qdd.transpose();
+  z_history.row(0).segment<layout::n_lam>(layout::i_lam) = dae.lam.transpose();
+
   auto system = [&](const VectorQV &y, VectorQV &dydt, double t) {
     auto q_vector = y.segment<layout::n_q>(layout::i_q);
     auto qd_vector = y.segment<layout::n_v>(layout::i_v);
@@ -52,19 +43,21 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
   };
 
   for (int i = 0; i < N; i++) {
-    double t = time(i);
+    double t = sim_params.time(i);
     u_k = proc_preset.u(i);
     stepper.do_step(system, state, t, h);
-    state_history.row(i + 1) = state.transpose();
-    energy_history(i + 1) = total_energy(state, params);
-    auto dydt = state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
-                          u_k, baum_params, params, geom);
-    qdd_history.row(i + 1) = dydt.tail<layout::n_v>().transpose();
-    control_history(i) = u_k;
+    z_history.row(i + 1).segment<layout::n_qv>(layout::i_q) = state.transpose();
+    dae = solve_dae(state.tail<layout::n_v>(), state.head<layout::n_q>(), u_k,
+                    baum_params, params, geom);
+    z_history.row(i + 1).segment<layout::n_a>(layout::i_a) =
+        dae.qdd.transpose();
+    z_history.row(i + 1).segment<layout::n_lam>(layout::i_lam) =
+        dae.lam.transpose();
   }
 
-  return DynamicsSimResult{time, state_history, control_history, qdd_history,
-                           energy_history};
+  return DynamicsSimResult{.common_history{.time = sim_params.time,
+                                           .z_history = std::move(z_history)},
+                           .u_history = proc_preset.u};
 }
 
 DiscreteDynamicsResult discrete_dynamics_forward(
@@ -75,20 +68,21 @@ DiscreteDynamicsResult discrete_dynamics_forward(
   DiscreteDynamicsResult res{
       .z_history = Eigen::Matrix<double, Eigen::Dynamic, layout::n_z>(
           N + 1, layout::n_z),
-      .F_norms_history = Eigen::Matrix<double, Eigen::Dynamic, 4>(N, 4),
-      .iter_history = Eigen::VectorXi(N)};
+      .implicit_history{.F_norms_history =
+                            Eigen::Matrix<double, Eigen::Dynamic, 4>(N, 4),
+                        .iter_history = Eigen::VectorXi(N)}};
 
   res.z_history.row(0) = z_0.transpose();
 
   VectorZ z = z_0;
 
   for (int i = 0; i < N; i++) {
-    const double force_value = u(i);
-    const StepResult solution = solve_step(z, force_value, h, params, geom);
+    const double u_k = u(i);
+    const StepResult solution = solve_step(z, u_k, h, params, geom);
     z = solution.z_next;
     res.z_history.row(i + 1) = z.transpose();
-    res.F_norms_history.row(i) = solution.F_norms.transpose();
-    res.iter_history(i) = solution.iter;
+    res.implicit_history.F_norms_history.row(i) = solution.F_norms.transpose();
+    res.implicit_history.iter_history(i) = solution.iter;
   }
 
   return res;
@@ -105,11 +99,13 @@ simulate_discrete_dynamics(const ProcessedPreset &proc_preset) {
 
   const double h = sim_params.h;
 
-  auto time = sim_params.time;
-
   const VectorZ z_0 = prepare_z_0(state_init, u(0), params, geom);
 
-  const auto ddres = discrete_dynamics_forward(z_0, u, h, params, geom);
+  auto ddres = discrete_dynamics_forward(z_0, u, h, params, geom);
 
-  return process_discrete_solution(ddres, time, u, params);
+  return DynamicsSimResult{
+      .common_history{.time = sim_params.time,
+                      .z_history = std::move(ddres.z_history)},
+      .u_history = u,
+      .implicit_history{std::move(ddres.implicit_history)}};
 }

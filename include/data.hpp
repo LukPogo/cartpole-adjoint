@@ -10,4 +10,5 @@
 #include <filesystem>
 
 void save_simulation(const std::filesystem::path &path,
-                     const DynamicsSimResult &res, const PhiData &data);
+                     const DynamicsSimResult &res,
+                     const PostSimulationData &data);

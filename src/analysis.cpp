@@ -6,8 +6,10 @@
 
 PhiData calculate_phi_data(const DynamicsSimResult &sim,
                            const ModelGeometry &geom) {
-  auto states = sim.states;
-  auto qdd_history = sim.qdd_his;
+  auto states =
+      sim.common_history.z_history.middleCols<layout::n_qv>(layout::i_q);
+  auto qdd_history =
+      sim.common_history.z_history.middleCols<layout::n_a>(layout::i_a);
 
   const int N = states.rows();
   Eigen::Vector<double, Eigen::Dynamic> phi_pos(N);
@@ -30,22 +32,25 @@ PhiData calculate_phi_data(const DynamicsSimResult &sim,
   return PhiData{phi_pos, phi_vel, phi_acc};
 }
 
-DynamicsSimResult process_discrete_solution(const DiscreteDynamicsResult &ddres,
-                                            const Eigen::VectorXd &time,
-                                            const Eigen::VectorXd &u,
-                                            const ModelParameters &params) {
+Eigen::VectorXd calculate_energy_data(const DynamicsSimResult &sim,
+                                      const ModelParameters &params) {
 
   Eigen::Matrix<double, Eigen::Dynamic, layout::n_qv> state_history =
-      ddres.z_history.leftCols<layout::n_qv>();
+      sim.common_history.z_history.leftCols<layout::n_qv>();
 
   Eigen::Vector<double, Eigen::Dynamic> energy_history(state_history.rows());
-
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_a> qdd_history =
-      ddres.z_history.middleCols<layout::n_a>(layout::i_a);
 
   for (int i = 0; i < state_history.rows(); i++) {
     energy_history(i) = total_energy(state_history.row(i).transpose(), params);
   }
 
-  return DynamicsSimResult{time, state_history, u, qdd_history, energy_history};
+  return energy_history;
+}
+
+PostSimulationData calculate_post_simulation_data(const DynamicsSimResult &sim,
+                                                  const ModelParameters &params,
+                                                  const ModelGeometry &geom) {
+
+  return PostSimulationData{.phi_data{calculate_phi_data(sim, geom)},
+                            .energy_data{calculate_energy_data(sim, params)}};
 }
