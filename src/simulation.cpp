@@ -38,29 +38,29 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
 
   energy_history(0) = total_energy(state, params);
 
-  double const_force = proc_preset.u(0);
+  double u_k = proc_preset.u(0);
 
   qdd_history.row(0) =
-      state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
-                const_force, baum_params, params, geom)
+      state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(), u_k,
+                baum_params, params, geom)
           .tail<layout::n_v>()
           .transpose();
   auto system = [&](const VectorQV &y, VectorQV &dydt, double t) {
     auto q_vector = y.segment<layout::n_q>(layout::i_q);
     auto qd_vector = y.segment<layout::n_v>(layout::i_v);
-    dydt =
-        state_dot(qd_vector, q_vector, const_force, baum_params, params, geom);
+    dydt = state_dot(qd_vector, q_vector, u_k, baum_params, params, geom);
   };
 
   for (int i = 0; i < N; i++) {
     double t = time(i);
+    u_k = proc_preset.u(i);
     stepper.do_step(system, state, t, h);
     state_history.row(i + 1) = state.transpose();
     energy_history(i + 1) = total_energy(state, params);
     auto dydt = state_dot(state.tail<layout::n_v>(), state.head<layout::n_q>(),
-                          const_force, baum_params, params, geom);
+                          u_k, baum_params, params, geom);
     qdd_history.row(i + 1) = dydt.tail<layout::n_v>().transpose();
-    control_history(i) = const_force;
+    control_history(i) = u_k;
   }
 
   return DynamicsSimResult{time, state_history, control_history, qdd_history,
