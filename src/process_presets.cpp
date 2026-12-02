@@ -23,8 +23,9 @@ ProcessedPreset prepare_common_preset(const Scenario &scenario) {
   return common_preset;
 }
 
-DynamicsSimResult call_proper_dynamics_simulation(const Scenario &scenario) {
-  const auto common_preset = prepare_common_preset(scenario);
+DynamicsSimResult
+call_proper_dynamics_simulation(const Scenario &scenario,
+                                const ProcessedPreset &common_preset) {
 
   switch (scenario.sim_type.solver_type) {
   case SolverType::rk4:

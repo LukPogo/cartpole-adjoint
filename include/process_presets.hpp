@@ -18,4 +18,7 @@ struct ProcessedPreset {
   ModelGeometry geom;
 };
 
-DynamicsSimResult call_proper_dynamics_simulation(const Scenario &scenario);
+DynamicsSimResult
+call_proper_dynamics_simulation(const Scenario &scenario,
+                                const ProcessedPreset &common_preset);
+ProcessedPreset prepare_common_preset(const Scenario &scenario);
