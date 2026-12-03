@@ -16,11 +16,13 @@ def load_data(path) -> SimData:
 
     with h5py.File(path, "r") as file:
         time = np.asarray(file["time"], dtype=np.float64)
-        states = np.asarray(file["states"], dtype=np.float64)
-        controls = np.asarray(file["controls"], dtype=np.float64)
+        z = np.asarray(file["z"], dtype=np.float64)
+        u = np.asarray(file["u"], dtype=np.float64)
         energy = np.asarray(file["energy"], dtype=np.float64)
 
-    return SimData(time, states, controls, energy)
+    states = z[:, 0:18]
+
+    return SimData(time, states, u, energy)
 
 
 @dataclass

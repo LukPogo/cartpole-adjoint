@@ -5,10 +5,13 @@ void save_dynamics_data(HighFive::File &file, const DynamicsSimResult &res,
                         const Eigen::VectorXd &energy) {
 
   file.createDataSet("time", res.common_history.time);
-  file.createDataSet(
-      "states", res.common_history.z_history.leftCols<layout::n_qv>().eval());
-  file.createDataSet("controls", res.u_history);
+  file.createDataSet("z", res.common_history.z_history);
+  file.createDataSet("u", res.u_history);
   file.createDataSet("energy", energy);
+  if (res.implicit_history) {
+    file.createDataSet("F_norms", res.implicit_history->F_norms_history);
+    file.createDataSet("iter", res.implicit_history->iter_history);
+  }
 }
 
 void save_phi_data(HighFive::File &file, const PhiData &data) {
