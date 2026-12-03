@@ -34,12 +34,12 @@ void save_metadata(HighFive::File &file, const Scenario &scenario) {
                        analysis_to_string(scenario.sim_type.option));
   file.createAttribute("solver_type",
                        solver_type_to_string(scenario.sim_type.solver_type));
-  file.createAttribute("independent_init", scenario.in_coords.independent_init);
+  file.createAttribute("theta_init", scenario.theta_init);
   file.createAttribute("t0", scenario.sim_time.t0);
   file.createAttribute("tk", scenario.sim_time.tk);
   file.createAttribute("h", scenario.sim_time.h);
 
-  file.createAttribute("const_force", scenario.input.const_force);
+  file.createAttribute("force_value", scenario.force_value);
 
   switch (scenario.sim_type.solver_type) {
   case SolverType::rk4:

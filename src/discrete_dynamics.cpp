@@ -20,7 +20,7 @@ VectorZ prepare_z_0(const VectorQV &state_init, const double u_0,
 }
 
 VectorZ step_residual(const VectorZ &z_prev, const VectorZ &z_next,
-                      const double force_value, const double h,
+                      const double u, const double h,
                       const ModelParameters &params,
                       const ModelGeometry &geom) {
   VectorZ F;
@@ -37,7 +37,7 @@ VectorZ step_residual(const VectorZ &z_prev, const VectorZ &z_next,
   const auto M = mass_matrix(params);
   const auto Phi_q = constraint_jacobian(q_next, geom);
   const auto Q_g = gravitational_forces(params);
-  const auto Q_e = external_force(force_value);
+  const auto Q_e = external_force(u);
   const VectorQ Q = Q_g + Q_e;
   F.segment<layout::n_q>(layout::i_q) = q_next - q_prev - h * v_next;
   F.segment<layout::n_v>(layout::i_v) = v_next - v_prev - h * a_next;
@@ -91,8 +91,8 @@ Eigen::Vector<double, 4> qvalam_norm(const VectorZ &F) {
   return blocks;
 }
 
-StepResult solve_step(const VectorZ &z_prev, const double force_value,
-                      const double h, const ModelParameters &params,
+StepResult solve_step(const VectorZ &z_prev, const double u, const double h,
+                      const ModelParameters &params,
                       const ModelGeometry &geom) {
 
   VectorZ dz, z_next;
@@ -105,7 +105,7 @@ StepResult solve_step(const VectorZ &z_prev, const double force_value,
   int iter;
 
   for (iter = 0; iter < max_iter; iter++) {
-    F = step_residual(z_prev, z_next, force_value, h, params, geom);
+    F = step_residual(z_prev, z_next, u, h, params, geom);
     if (dz.norm() < eps && F.norm() < eps)
       break;
     const auto A = dF_dz_next(z_next, h, params, geom);

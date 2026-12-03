@@ -14,15 +14,6 @@ struct SimulationTimeParameters {
   double h = 0.001;
 };
 
-struct InputValue {
-  double const_force = 2;
-};
-
-struct IndependentCoordinates {
-  Eigen::Vector3d independent_init = {0, -std::numbers::pi / 2,
-                                      -std::numbers::pi / 2};
-};
-
 struct SimulationType {
   Analysis option = Analysis::dynamics;
   SolverType solver_type = SolverType::rk4;
@@ -30,11 +21,12 @@ struct SimulationType {
 
 struct Scenario {
   std::string name{};
-  IndependentCoordinates in_coords;
+  Eigen::Vector3d theta_init = {0, -std::numbers::pi / 2,
+                                -std::numbers::pi / 2};
   SimulationType sim_type;
   SimulationTimeParameters sim_time;
   BaumgarteParameters baumgarte;
-  InputValue input;
+  double force_value = 2;
 };
 
 namespace simulation_scenarios {

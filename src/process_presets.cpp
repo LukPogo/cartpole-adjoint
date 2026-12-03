@@ -11,14 +11,13 @@ ProcessedPreset prepare_common_preset(const Scenario &scenario) {
   common_preset.params = initialize_parameters();
   common_preset.geom = model_geometry(common_preset.params);
 
-  const auto in_coords = scenario.in_coords.independent_init;
-  const auto q_init = forward_kinematics(in_coords, common_preset.geom);
+  const auto theta = scenario.theta_init;
+  const auto q_init = forward_kinematics(theta, common_preset.geom);
 
   common_preset.state_init.setZero();
   common_preset.state_init.segment<layout::n_q>(layout::i_q) = q_init;
 
-  common_preset.u.setConstant(common_preset.sim_params.N,
-                              scenario.input.const_force);
+  common_preset.u.setConstant(common_preset.sim_params.N, scenario.force_value);
 
   return common_preset;
 }

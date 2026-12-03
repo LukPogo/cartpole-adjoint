@@ -17,12 +17,10 @@ struct DAEResult {
 };
 
 MatrixQ mass_matrix(const ModelParameters &params);
-DAEResult solve_dae(const VectorQ &qd, const VectorQ &q,
-                    const double force_value,
+DAEResult solve_dae(const VectorQ &qd, const VectorQ &q, const double u,
                     const BaumgarteParameters &baum_params,
                     const ModelParameters &params, const ModelGeometry &geom);
-VectorQV state_dot(const VectorQ &qd, const VectorQ &q,
-                   const double force_value,
+VectorQV state_dot(const VectorQ &qd, const VectorQ &q, const double u,
                    const BaumgarteParameters &baum_params,
                    const ModelParameters &params, const ModelGeometry &geom);
 VectorLam constraints(const VectorQ &q, const ModelGeometry &geom);
@@ -34,5 +32,5 @@ VectorLam acceleration_constraint_rhs(const VectorQ &qd, const VectorQ &q,
 MatrixQ dconstraint_jacobian_transposed_lambda_dq(const VectorQ &q,
                                                   const VectorLam &lam,
                                                   const ModelGeometry &geom);
-VectorQ external_force(const double force_value);
+VectorQ external_force(const double u);
 VectorQ gravitational_forces(const ModelParameters &params);

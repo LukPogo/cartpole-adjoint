@@ -1,13 +1,13 @@
 #include "kinematics.hpp"
 #include "helpers.hpp"
 
-VectorQ forward_kinematics(const Eigen::Vector3d &independent_coordinates,
+VectorQ forward_kinematics(const Eigen::Vector3d &theta,
                            const ModelGeometry &geom) {
   VectorQ q;
 
-  double x1 = independent_coordinates(0);
-  double phi2 = independent_coordinates(1);
-  double phi3 = independent_coordinates(2);
+  double x1 = theta(0);
+  double phi2 = theta(1);
+  double phi3 = theta(2);
 
   const auto R2 = rotation_matrix(phi2);
   const auto R3 = rotation_matrix(phi3);

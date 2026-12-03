@@ -128,33 +128,31 @@ VectorQ gravitational_forces(const ModelParameters &params) {
   return grav;
 }
 
-VectorQ external_force(const double force_value) {
+VectorQ external_force(const double u) {
   VectorQ force;
   force.setZero();
-  force(layout::q::x1) = force_value;
+  force(layout::q::x1) = u;
 
   return force;
 }
 
-VectorQV state_dot(const VectorQ &qd, const VectorQ &q,
-                   const double force_value,
+VectorQV state_dot(const VectorQ &qd, const VectorQ &q, const double u,
                    const BaumgarteParameters &baum_params,
                    const ModelParameters &params, const ModelGeometry &geom) {
   VectorQV yd;
   yd.segment<layout::n_q>(layout::i_q) = qd;
   yd.segment<layout::n_v>(layout::i_v) =
-      solve_dae(qd, q, force_value, baum_params, params, geom).qdd;
+      solve_dae(qd, q, u, baum_params, params, geom).qdd;
 
   return yd;
 }
 
-DAEResult solve_dae(const VectorQ &qd, const VectorQ &q,
-                    const double force_value,
+DAEResult solve_dae(const VectorQ &qd, const VectorQ &q, const double u,
                     const BaumgarteParameters &baum_params,
                     const ModelParameters &params, const ModelGeometry &geom) {
   const auto M = mass_matrix(params);
   const auto Phi_q = constraint_jacobian(q, geom);
-  const VectorQ Q = gravitational_forces(params) + external_force(force_value);
+  const VectorQ Q = gravitational_forces(params) + external_force(u);
   const auto Gamma = acceleration_constraint_rhs(qd, q, geom);
 
   Eigen::Matrix<double, 15, 15> A;
