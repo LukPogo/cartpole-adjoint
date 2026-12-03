@@ -3,7 +3,6 @@
 #include "presets.hpp"
 #include "process_presets.hpp"
 #include "simulation.hpp"
-#include <Eigen/Dense>
 
 int main() {
 

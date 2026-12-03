@@ -1,8 +1,8 @@
 #include "simulation.hpp"
-#include "analysis.hpp"
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
 #include "process_presets.hpp"
+#include <boost/numeric/odeint.hpp>
 
 DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
                                     const BaumgarteParameters &baum_params) {

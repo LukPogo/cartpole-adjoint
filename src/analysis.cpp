@@ -1,8 +1,6 @@
 #include "analysis.hpp"
 #include "dynamics.hpp"
 #include "energy.hpp"
-#include "model.hpp"
-#include "simulation.hpp"
 
 PhiData calculate_phi_data(const DynamicsSimResult &sim,
                            const ModelGeometry &geom) {

@@ -4,6 +4,9 @@
 #include <filesystem>
 #include <stdexcept>
 
+#include <highfive/eigen.hpp>
+#include <highfive/highfive.hpp>
+
 void save_dynamics_data(HighFive::File &file, const DynamicsSimResult &res,
                         const Eigen::VectorXd &energy) {
 

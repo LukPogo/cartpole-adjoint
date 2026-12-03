@@ -5,7 +5,6 @@
 #include "model.hpp"
 
 #include <Eigen/Dense>
-#include <boost/numeric/odeint.hpp>
 #include <cmath>
 #include <optional>
 
