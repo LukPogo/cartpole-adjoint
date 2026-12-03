@@ -17,9 +17,8 @@ __pycache__/
 .vscode/
 
 # Generated simulation results
-data/continuous/*.h5
-data/discrete/*.h5
 data/legacy/
+data/*.h5
 
 # JetBrains IDEs
 .idea/

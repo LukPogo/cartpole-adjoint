@@ -6,9 +6,8 @@
 #include <Eigen/Dense>
 
 #include "analysis.hpp"
+#include "presets.hpp"
 #include "simulation.hpp"
-#include <filesystem>
 
-void save_simulation(const std::filesystem::path &path,
-                     const DynamicsSimResult &res,
+void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
                      const PostSimulationData &data);

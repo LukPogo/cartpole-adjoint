@@ -3,6 +3,7 @@
 #include "dynamics.hpp"
 #include <Eigen/Dense>
 #include <numbers>
+#include <string>
 
 enum class Analysis { dynamics, adjoint, mpc };
 enum class SolverType { rk4, implicit_euler, newmark };
@@ -28,6 +29,7 @@ struct SimulationType {
 };
 
 struct Scenario {
+  std::string name{};
   IndependentCoordinates in_coords;
   SimulationType sim_type;
   SimulationTimeParameters sim_time;
@@ -36,7 +38,9 @@ struct Scenario {
 };
 
 namespace simulation_scenarios {
-inline const Scenario basic{.baumgarte{.enabled = true, .alpha = 5, .beta = 5}};
-inline const Scenario basic_discrete{
+inline const Scenario basic_rk4{
+    .name{"basic_rk4"}, .baumgarte{.enabled = true, .alpha = 5, .beta = 5}};
+inline const Scenario basic_implicit_euler{
+    .name{"basic_implicit_euler"},
     .sim_type{.solver_type = SolverType::implicit_euler}};
 } // namespace simulation_scenarios

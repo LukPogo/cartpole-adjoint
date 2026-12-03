@@ -34,9 +34,9 @@ def print_energy_stats(c_data: SimData, d_data: SimData):
 
 
 def main():
-    cont = "data/continuous/dynamics.h5"
+    cont = "data/basic_rk4.h5"
     c_data = load_data(cont)
-    disc = "data/discrete/dynamics.h5"
+    disc = "data/basic_implicit_euler.h5"
     d_data = load_data(disc)
 
     print_energy_stats(c_data, d_data)

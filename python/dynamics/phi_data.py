@@ -38,14 +38,14 @@ def print_phi_stats(data: PhiData):
 
 
 def main():
-    cont = "data/continuous/dynamics.h5"
+    cont = "data/basic_rk4.h5"
     data = load_data(cont)
     phi_data = load_phi_data(cont)
     print("Continuous:")
     print_phi_stats(phi_data)
     plot_phi_time(phi_data, data)
 
-    disc = "data/discrete/dynamics.h5"
+    disc = "data/basic_implicit_euler.h5"
     data = load_data(disc)
     phi_data = load_phi_data(disc)
     print("Discrete:")

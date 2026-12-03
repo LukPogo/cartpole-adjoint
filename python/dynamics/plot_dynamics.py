@@ -167,9 +167,9 @@ def print_basic_info(qi_c, qi_d, eqi):
 
 
 def main():
-    cont = "data/continuous/dynamics.h5"
+    cont = "data/basic_rk4.h5"
     c_data = load_data(cont)
-    disc = "data/discrete/dynamics.h5"
+    disc = "data/basic_implicit_euler.h5"
     d_data = load_data(disc)
     adams = "data/adams_data/h_1e-3/adams_0_0_0_2N.tab"
     a_time, adams_data = load_adams_data(adams)

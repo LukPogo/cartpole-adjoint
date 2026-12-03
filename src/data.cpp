@@ -1,5 +1,8 @@
 #include "data.hpp"
 #include "analysis.hpp"
+#include "presets.hpp"
+#include <filesystem>
+#include <stdexcept>
 
 void save_dynamics_data(HighFive::File &file, const DynamicsSimResult &res,
                         const Eigen::VectorXd &energy) {
@@ -21,9 +24,19 @@ void save_phi_data(HighFive::File &file, const PhiData &data) {
   file.createDataSet("phi_acc", data.phi_acc);
 }
 
-void save_simulation(const std::filesystem::path &path,
-                     const DynamicsSimResult &res,
+std::filesystem::path output_path(const Scenario &scenario) {
+  return std::filesystem::path(OUTPUT_DIR) / (scenario.name + ".h5");
+}
+
+void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
                      const PostSimulationData &data) {
+
+  if (scenario.name.empty()) {
+    throw std::invalid_argument("scenario name is empty");
+  }
+
+  const auto path = output_path(scenario);
+
   std::filesystem::create_directories(path.parent_path());
   HighFive::File file(path.string(), HighFive::File::Truncate);
 

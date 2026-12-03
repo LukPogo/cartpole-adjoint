@@ -82,11 +82,11 @@ def animate_cartpole(data: SimData):
 
 
 def main():
-    cont = "data/continuous/dynamics.h5"
+    cont = "data/basic_rk4.h5"
     data = load_data(cont)
     animate_cartpole(data)
 
-    disc = "data/discrete/dynamics.h5"
+    disc = "data/basic_implicit_euler.h5"
     data = load_data(disc)
     animate_cartpole(data)
 
