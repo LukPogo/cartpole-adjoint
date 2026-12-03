@@ -1,9 +1,10 @@
-"""Regression check: compare two HDF5 simulation outputs dataset by dataset.
+"""Regression check: compare two HDF5 simulation outputs (file attributes, then datasets).
 
-Usage:
-    uv run python dynamics/compare_h5.py REFERENCE.h5 NEW.h5 [--atol 0.0]
+Usage (from python/):
+    uv run python compare_h5.py REFERENCE.h5 NEW.h5 [--atol 0.0]
 
-Exit code 0 if every dataset matches within atol, 1 otherwise.
+File-level attributes (scenario metadata) must match exactly; datasets must match
+within atol. Exit code 0 if everything matches, 1 otherwise.
 """
 
 import argparse
@@ -24,17 +25,50 @@ def collect_datasets(file: h5py.File) -> dict[str, np.ndarray]:
     return datasets
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("reference")
-    parser.add_argument("new")
-    parser.add_argument("--atol", type=float, default=0.0)
-    args = parser.parse_args()
+def normalize_attr(value):
+    """Bring an attribute value to a comparable, printable Python/NumPy form."""
+    if isinstance(value, bytes):
+        return value.decode()
+    if isinstance(value, np.ndarray):
+        if value.dtype.kind in ("S", "O"):
+            return [v.decode() if isinstance(v, bytes) else v for v in value.ravel()]
+        if value.size == 1:
+            return value.item()
+        return value
+    if isinstance(value, np.generic):
+        return value.item()
+    return value
 
-    with h5py.File(args.reference, "r") as f_ref, h5py.File(args.new, "r") as f_new:
-        ref = collect_datasets(f_ref)
-        new = collect_datasets(f_new)
 
+def attrs_equal(a, b) -> bool:
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        return np.array_equal(np.asarray(a), np.asarray(b))
+    return a == b
+
+
+def compare_attributes(f_ref: h5py.File, f_new: h5py.File) -> bool:
+    ref = {k: normalize_attr(v) for k, v in f_ref.attrs.items()}
+    new = {k: normalize_attr(v) for k, v in f_new.attrs.items()}
+
+    ok = True
+    for name in sorted(ref.keys() - new.keys()):
+        print(f"ATTR MISSING in new:  {name} = {ref[name]}")
+        ok = False
+    for name in sorted(new.keys() - ref.keys()):
+        print(f"ATTR EXTRA in new:    {name} = {new[name]}")
+        ok = False
+    for name in sorted(ref.keys() & new.keys()):
+        if attrs_equal(ref[name], new[name]):
+            print(f"ATTR OK   {name:<20} {new[name]}")
+        else:
+            print(f"ATTR DIFF {name:<20} {ref[name]} vs {new[name]}")
+            ok = False
+    return ok
+
+
+def compare_datasets(
+    ref: dict[str, np.ndarray], new: dict[str, np.ndarray], atol: float
+) -> bool:
     ok = True
 
     for name in sorted(ref.keys() - new.keys()):
@@ -53,7 +87,7 @@ def main() -> int:
         diff = np.abs(a.astype(np.float64) - b.astype(np.float64))
         max_diff = float(np.nanmax(diff)) if diff.size else 0.0
         nan_mismatch = bool(np.any(np.isnan(a) != np.isnan(b)))
-        status = "OK" if max_diff <= args.atol and not nan_mismatch else "DIFF"
+        status = "OK" if max_diff <= atol and not nan_mismatch else "DIFF"
         if status == "DIFF":
             ok = False
         extra = "  (NaN pattern differs)" if nan_mismatch else ""
@@ -61,6 +95,27 @@ def main() -> int:
             f"{status:<6} {name:<12} shape={a.shape}  max|diff|={max_diff:.3e}{extra}"
         )
 
+    return ok
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("reference")
+    parser.add_argument("new")
+    parser.add_argument("--atol", type=float, default=0.0)
+    args = parser.parse_args()
+
+    with h5py.File(args.reference, "r") as f_ref, h5py.File(args.new, "r") as f_new:
+        attrs_ok = compare_attributes(f_ref, f_new)
+        ref = collect_datasets(f_ref)
+        new = collect_datasets(f_new)
+
+    if not attrs_ok:
+        print("Scenario metadata differs: dataset differences below may be expected.")
+
+    datasets_ok = compare_datasets(ref, new, args.atol)
+
+    ok = attrs_ok and datasets_ok
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -28,6 +28,34 @@ std::filesystem::path output_path(const Scenario &scenario) {
   return std::filesystem::path(OUTPUT_DIR) / (scenario.name + ".h5");
 }
 
+void save_metadata(HighFive::File &file, const Scenario &scenario) {
+  file.createAttribute("name", scenario.name);
+  file.createAttribute("analysis",
+                       analysis_to_string(scenario.sim_type.option));
+  file.createAttribute("solver_type",
+                       solver_type_to_string(scenario.sim_type.solver_type));
+  file.createAttribute("independent_init", scenario.in_coords.independent_init);
+  file.createAttribute("t0", scenario.sim_time.t0);
+  file.createAttribute("tk", scenario.sim_time.tk);
+  file.createAttribute("h", scenario.sim_time.h);
+
+  file.createAttribute("const_force", scenario.input.const_force);
+
+  switch (scenario.sim_type.solver_type) {
+  case SolverType::rk4:
+    file.createAttribute("baumgarte_enabled", scenario.baumgarte.enabled);
+    if (scenario.baumgarte.enabled) {
+      file.createAttribute("baumgarte_alpha", scenario.baumgarte.alpha);
+      file.createAttribute("baumgarte_beta", scenario.baumgarte.beta);
+    }
+    return;
+  case SolverType::implicit_euler:
+    return;
+  case SolverType::newmark:
+    return;
+  }
+}
+
 void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
                      const PostSimulationData &data) {
 
@@ -42,4 +70,5 @@ void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
 
   save_dynamics_data(file, res, data.energy_data);
   save_phi_data(file, data.phi_data);
+  save_metadata(file, scenario);
 }

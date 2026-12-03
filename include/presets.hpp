@@ -44,3 +44,6 @@ inline const Scenario basic_implicit_euler{
     .name{"basic_implicit_euler"},
     .sim_type{.solver_type = SolverType::implicit_euler}};
 } // namespace simulation_scenarios
+
+std::string analysis_to_string(const Analysis &analysis);
+std::string solver_type_to_string(const SolverType &solver_type);
