@@ -10,6 +10,7 @@ class SimData:
     states: np.ndarray
     controls: np.ndarray
     energy: np.ndarray
+    dynamics_lagrange: np.ndarray
 
 
 def load_data(path) -> SimData:
@@ -21,8 +22,9 @@ def load_data(path) -> SimData:
         energy = np.asarray(file["energy"], dtype=np.float64)
 
     states = z[:, 0:18]
+    dynamics_lagrange = z[:, 27:34]
 
-    return SimData(time, states, u, energy)
+    return SimData(time, states, u, energy, dynamics_lagrange)
 
 
 @dataclass
