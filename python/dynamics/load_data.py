@@ -11,6 +11,7 @@ class SimData:
     controls: np.ndarray
     energy: np.ndarray
     dynamics_lagrange: np.ndarray
+    solve_time: np.ndarray
 
 
 def load_data(path) -> SimData:
@@ -20,11 +21,12 @@ def load_data(path) -> SimData:
         z = np.asarray(file["z"], dtype=np.float64)
         u = np.asarray(file["u"], dtype=np.float64)
         energy = np.asarray(file["energy"], dtype=np.float64)
+        solve_time = np.asarray(file["solve_time"], dtype=np.float64).ravel()
 
     states = z[:, 0:18]
     dynamics_lagrange = z[:, 27:34]
 
-    return SimData(time, states, u, energy, dynamics_lagrange)
+    return SimData(time, states, u, energy, dynamics_lagrange, solve_time)
 
 
 @dataclass
