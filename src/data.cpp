@@ -71,6 +71,7 @@ void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
   std::filesystem::create_directories(path.parent_path());
   HighFive::File file(path.string(), HighFive::File::Truncate);
 
+  file.createDataSet("solve_time", res.solve_time_history);
   save_dynamics_data(file, res, data.energy_data);
   save_phi_data(file, data.phi_data);
   save_metadata(file, scenario);

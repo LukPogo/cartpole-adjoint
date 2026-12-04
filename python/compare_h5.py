@@ -5,6 +5,11 @@ Usage (from python/):
 
 File-level attributes (scenario metadata) must match exactly; datasets must match
 within atol. Exit code 0 if everything matches, 1 otherwise.
+
+Datasets listed in INFORMATIVE_DATASETS (machine-dependent, e.g. wall-clock step
+times) are not compared value by value: the script prints their median and mean
+(ref vs new). Only a shape mismatch makes them fail; being absent from one of the
+files is reported but does not fail.
 """
 
 import argparse
@@ -12,6 +17,9 @@ import sys
 
 import h5py
 import numpy as np
+
+# Dataset names (full HDF5 paths) whose values differ between runs by design.
+INFORMATIVE_DATASETS = {"solve_time"}
 
 
 def collect_datasets(file: h5py.File) -> dict[str, np.ndarray]:
@@ -66,10 +74,40 @@ def compare_attributes(f_ref: h5py.File, f_new: h5py.File) -> bool:
     return ok
 
 
+def report_informative(
+    name: str, ref: np.ndarray | None, new: np.ndarray | None
+) -> bool:
+    """Print summary statistics of a machine-dependent dataset; fail only on shape."""
+    if ref is None or new is None:
+        where = "ref" if ref is None else "new"
+        print(f"INFO   {name:<12} absent in {where} (not compared)")
+        return True
+
+    if ref.shape != new.shape:
+        print(f"SHAPE  {name:<12} {ref.shape} vs {new.shape}")
+        return False
+
+    med_ref, med_new = float(np.median(ref)), float(np.median(new))
+    mean_ref, mean_new = float(np.mean(ref)), float(np.mean(new))
+    ratio = med_new / med_ref if med_ref != 0.0 else float("nan")
+    print(
+        f"INFO   {name:<12} shape={new.shape}  "
+        f"median {med_ref:.3e} -> {med_new:.3e} (new/ref {ratio:.2f})  "
+        f"mean {mean_ref:.3e} -> {mean_new:.3e}"
+    )
+    return True
+
+
 def compare_datasets(
     ref: dict[str, np.ndarray], new: dict[str, np.ndarray], atol: float
 ) -> bool:
     ok = True
+
+    for name in sorted((ref.keys() | new.keys()) & INFORMATIVE_DATASETS):
+        ok &= report_informative(name, ref.get(name), new.get(name))
+
+    ref = {k: v for k, v in ref.items() if k not in INFORMATIVE_DATASETS}
+    new = {k: v for k, v in new.items() if k not in INFORMATIVE_DATASETS}
 
     for name in sorted(ref.keys() - new.keys()):
         print(f"MISSING in new:       {name}")

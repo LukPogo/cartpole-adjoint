@@ -3,6 +3,7 @@
 #include "dynamics.hpp"
 #include "process_presets.hpp"
 #include <boost/numeric/odeint.hpp>
+#include <chrono>
 
 DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
                                     const BaumgarteParameters &baum_params) {
@@ -42,10 +43,14 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
     dydt = state_dot(qd_vector, q_vector, u_k, baum_params, params, geom);
   };
 
+  Eigen::VectorXd solve_time_history(N);
+
   for (int i = 0; i < N; i++) {
     double t = sim_params.time(i);
     u_k = proc_preset.u(i);
+    auto t_s = std::chrono::steady_clock::now();
     stepper.do_step(system, state, t, h);
+    auto t_e = std::chrono::steady_clock::now();
     z_history.row(i + 1).segment<layout::n_qv>(layout::i_q) = state.transpose();
     dae = solve_dae(state.tail<layout::n_v>(), state.head<layout::n_q>(), u_k,
                     baum_params, params, geom);
@@ -53,11 +58,13 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
         dae.qdd.transpose();
     z_history.row(i + 1).segment<layout::n_lam>(layout::i_lam) =
         dae.lam.transpose();
+    solve_time_history(i) = std::chrono::duration<double>(t_e - t_s).count();
   }
 
   return DynamicsSimResult{.common_history{.time = sim_params.time,
                                            .z_history = std::move(z_history)},
-                           .u_history = proc_preset.u};
+                           .u_history = proc_preset.u,
+                           .solve_time_history = std::move(solve_time_history)};
 }
 
 DiscreteDynamicsResult discrete_dynamics_forward(
@@ -68,6 +75,7 @@ DiscreteDynamicsResult discrete_dynamics_forward(
   DiscreteDynamicsResult res{
       .z_history = Eigen::Matrix<double, Eigen::Dynamic, layout::n_z>(
           N + 1, layout::n_z),
+      .solve_time_history = Eigen::VectorXd(N),
       .implicit_history{.F_norms_history =
                             Eigen::Matrix<double, Eigen::Dynamic, 4>(N, 4),
                         .iter_history = Eigen::VectorXi(N)}};
@@ -78,8 +86,12 @@ DiscreteDynamicsResult discrete_dynamics_forward(
 
   for (int i = 0; i < N; i++) {
     const double u_k = u(i);
+    auto t_s = std::chrono::steady_clock::now();
     const StepResult solution = solve_step(z, u_k, h, params, geom);
+    auto t_e = std::chrono::steady_clock::now();
     z = solution.z_next;
+    res.solve_time_history(i) =
+        std::chrono::duration<double>(t_e - t_s).count();
     res.z_history.row(i + 1) = z.transpose();
     res.implicit_history.F_norms_history.row(i) = solution.F_norms.transpose();
     res.implicit_history.iter_history(i) = solution.iter;
@@ -107,5 +119,6 @@ simulate_discrete_dynamics(const ProcessedPreset &proc_preset) {
       .common_history{.time = sim_params.time,
                       .z_history = std::move(ddres.z_history)},
       .u_history = u,
+      .solve_time_history = std::move(ddres.solve_time_history),
       .implicit_history{std::move(ddres.implicit_history)}};
 }

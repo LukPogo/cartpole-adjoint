@@ -36,12 +36,14 @@ struct ImplicitSpecificResult {
 
 struct DiscreteDynamicsResult {
   Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_history;
+  Eigen::VectorXd solve_time_history;
   ImplicitSpecificResult implicit_history;
 };
 
 struct DynamicsSimResult {
   CommonNodalSimResult common_history;
   Eigen::VectorXd u_history;
+  Eigen::VectorXd solve_time_history;
   std::optional<ImplicitSpecificResult> implicit_history;
 };
 
