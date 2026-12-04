@@ -23,3 +23,10 @@ VectorZ step_residual(const VectorZ &z_prev, const VectorZ &z_next,
 
 MatrixZ dF_dz_next(const VectorZ &z_next, const double h,
                    const ModelParameters &params, const ModelGeometry &geom);
+
+MatrixZ calculate_A_k(const VectorZ &z_next, const double h,
+                      const ModelParameters &params, const ModelGeometry &geom);
+
+MatrixZ calculate_B_k();
+
+VectorZ calculate_C_k();

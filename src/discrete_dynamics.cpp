@@ -1,5 +1,6 @@
 #include "discrete_dynamics.hpp"
 #include "dynamics.hpp"
+#include "layout.hpp"
 #include "model.hpp"
 #include <sstream>
 #include <stdexcept>
@@ -120,4 +121,34 @@ StepResult solve_step(const VectorZ &z_prev, const double u, const double h,
   }
 
   return StepResult{.z_next = z_next, .F_norms = qvalam_norm(F), .iter = iter};
+}
+
+// dFk_dz_next
+MatrixZ calculate_A_k(const VectorZ &z_next, const double h,
+                      const ModelParameters &params,
+                      const ModelGeometry &geom) {
+  return dF_dz_next(z_next, h, params, geom);
+}
+
+MatrixZ calculate_B_k() {
+  MatrixZ B_k = MatrixZ::Zero();
+  B_k.block<layout::n_q, layout::n_q>(layout::i_q, layout::i_q) =
+      -MatrixQ::Identity();
+  B_k.block<layout::n_v, layout::n_v>(layout::i_v, layout::i_v) =
+      -MatrixQ::Identity();
+
+  return B_k;
+}
+
+VectorQ calculate_Q_u() {
+  VectorQ Q_u = VectorQ::Zero();
+  Q_u(layout::q::x1) = 1;
+  return Q_u;
+}
+
+VectorZ calculate_C_k() {
+  VectorZ C_k = VectorZ::Zero();
+  C_k.segment<layout::n_a>(layout::i_a) = -calculate_Q_u();
+
+  return C_k;
 }
