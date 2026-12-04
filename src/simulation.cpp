@@ -37,7 +37,7 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
   z_history.row(0).segment<layout::n_a>(layout::i_a) = dae.qdd.transpose();
   z_history.row(0).segment<layout::n_lam>(layout::i_lam) = dae.lam.transpose();
 
-  auto system = [&](const VectorQV &y, VectorQV &dydt, double t) {
+  auto system = [&](const VectorQV &y, VectorQV &dydt, double /*t*/) {
     auto q_vector = y.segment<layout::n_q>(layout::i_q);
     auto qd_vector = y.segment<layout::n_v>(layout::i_v);
     dydt = state_dot(qd_vector, q_vector, u_k, baum_params, params, geom);
@@ -64,7 +64,8 @@ DynamicsSimResult simulate_dynamics(const ProcessedPreset &proc_preset,
   return DynamicsSimResult{.common_history{.time = sim_params.time,
                                            .z_history = std::move(z_history)},
                            .u_history = proc_preset.u,
-                           .solve_time_history = std::move(solve_time_history)};
+                           .solve_time_history = std::move(solve_time_history),
+                           .implicit_history{}};
 }
 
 DiscreteDynamicsResult discrete_dynamics_forward(

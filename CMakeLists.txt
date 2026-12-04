@@ -37,6 +37,9 @@ target_link_libraries(cartpole_core PUBLIC Eigen3::Eigen Boost::headers HighFive
 add_executable(cartpole src/main.cpp)
 target_link_libraries(cartpole PRIVATE cartpole_core)
 
+target_compile_options(cartpole_core PRIVATE -Wall -Wextra)
+target_compile_options(cartpole PRIVATE -Wall -Wextra)
+
 target_include_directories(cartpole_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
