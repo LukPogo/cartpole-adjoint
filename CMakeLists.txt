@@ -21,7 +21,6 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(HighFive)
 
 add_library(cartpole_core src/dynamics.cpp src/simulation.cpp src/adjoint.cpp
-    src/functional.cpp
     src/helpers.cpp src/model.cpp
     src/kinematics.cpp
     src/data.cpp
