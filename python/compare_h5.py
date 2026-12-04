@@ -92,7 +92,7 @@ def report_informative(
     ratio = med_new / med_ref if med_ref != 0.0 else float("nan")
     print(
         f"INFO   {name:<12} shape={new.shape}  "
-        f"median {med_ref:.3e} -> {med_new:.3e} (new/ref {ratio:.2f})  "
+        f"median {med_ref:.3e} -> {med_new:.3e} (new/ref {ratio:.3g})  "
         f"mean {mean_ref:.3e} -> {mean_new:.3e}"
     )
     return True

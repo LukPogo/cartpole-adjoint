@@ -2,6 +2,12 @@ cmake_minimum_required(VERSION 3.28)
 
 project(cartpole)
 
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+endif()
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+
+
 include(CTest)
 include(FetchContent)
 find_package(Eigen3 3.4 REQUIRED NO_MODULE)
