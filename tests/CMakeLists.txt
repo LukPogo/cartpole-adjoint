@@ -5,3 +5,7 @@ add_test(NAME test_dynamics COMMAND test_dynamics)
 add_executable(test_discrete_dynamics test_discrete_dynamics.cpp)
 target_link_libraries(test_discrete_dynamics PRIVATE cartpole_core)
 add_test(NAME test_discrete_dynamics COMMAND test_discrete_dynamics)
+
+add_executable(test_gradient_functional test_gradient_functional.cpp)
+target_link_libraries(test_gradient_functional PRIVATE cartpole_core)
+add_test(NAME test_gradient_functional COMMAND test_gradient_functional)

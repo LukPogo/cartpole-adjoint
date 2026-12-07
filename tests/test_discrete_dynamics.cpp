@@ -1,5 +1,4 @@
 #include "discrete_dynamics.hpp"
-#include "helpers.hpp"
 #include "kinematics.hpp"
 #include "model.hpp"
 #include <Eigen/Dense>

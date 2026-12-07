@@ -29,6 +29,7 @@ data/*.h5
 
 # clagnd
 .cache/
+/compile_commands.json
 
 # Warnings
 warnings.txt

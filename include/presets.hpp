@@ -35,6 +35,9 @@ inline const Scenario basic_rk4{
 inline const Scenario basic_implicit_euler{
     .name{"basic_implicit_euler"},
     .sim_type{.solver_type = SolverType::implicit_euler}};
+inline const Scenario test_finite_adjoint{
+    .sim_type{.solver_type = SolverType::implicit_euler},
+    .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
 } // namespace simulation_scenarios
 
 std::string analysis_to_string(const Analysis &analysis);
