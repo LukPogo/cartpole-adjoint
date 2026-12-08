@@ -38,3 +38,5 @@ call_proper_dynamics_simulation(const Scenario &scenario,
   }
   throw std::logic_error("unknown SolverType value");
 }
+
+void call_adjoint_simulation() {}

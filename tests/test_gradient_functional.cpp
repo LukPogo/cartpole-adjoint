@@ -9,7 +9,8 @@
 int test_gradient_functional() {
 
   const auto &scenario_discrete = simulation_scenarios::test_finite_adjoint;
-  const auto discrete_preset = prepare_common_preset(scenario_discrete);
+  auto discrete_preset = prepare_common_preset(scenario_discrete);
+  discrete_preset.u = 2 * Eigen::VectorXd::Random(discrete_preset.sim_params.N);
   const auto sim_res =
       call_proper_dynamics_simulation(scenario_discrete, discrete_preset);
 
@@ -17,6 +18,11 @@ int test_gradient_functional() {
   double zeta = 1e-3;
   double eps = 1e-8;
   const int N = discrete_preset.sim_params.N;
+
+  const auto u = discrete_preset.u;
+
+  // basic 1, 1, 1 parameters in l function
+  const auto adjoint_params = scenario_discrete.adjoint;
 
   Eigen::Vector<double, Eigen::Dynamic> dJ_du_finite(N);
 
@@ -32,15 +38,17 @@ int test_gradient_functional() {
     const auto sim_minus = call_proper_dynamics_simulation(
         scenario_discrete, discrete_preset_minus);
 
-    double J_finite = calculate_J(sim_plus.common_history.z_history, h) -
-                      calculate_J(sim_minus.common_history.z_history, h);
+    double J_finite = calculate_J(sim_plus.common_history.z_history,
+                                  discrete_preset_plus.u, h, adjoint_params) -
+                      calculate_J(sim_minus.common_history.z_history,
+                                  discrete_preset_minus.u, h, adjoint_params);
     J_finite /= 2 * zeta;
 
     dJ_du_finite(i) = J_finite;
   }
   const auto dJ_du_adjoint =
-      solve_adjoint(sim_res.common_history.z_history, h, discrete_preset.params,
-                    discrete_preset.geom)
+      solve_adjoint(sim_res.common_history.z_history, u, h, adjoint_params,
+                    discrete_preset.params, discrete_preset.geom)
           .dJ_du;
 
   Eigen::Vector<double, Eigen::Dynamic> E_dJ_du(N);

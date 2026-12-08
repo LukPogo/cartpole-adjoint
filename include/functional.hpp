@@ -1,8 +1,13 @@
 #pragma once
 
 #include "layout.hpp"
+#include "presets.hpp"
 
-VectorZ calculate_dl_dz_next(const VectorZ &z_next);
+double calculate_dl_du(const double u, const AdjointParameters &adjoint_params);
+
+VectorZ calculate_dl_dz_next(const VectorZ &z_next,
+                             const AdjointParameters &adjoint_params);
 double
 calculate_J(const Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> &z_history,
-            const double h);
+            const Eigen::VectorXd &u, const double h,
+            const AdjointParameters &adjoint_params);

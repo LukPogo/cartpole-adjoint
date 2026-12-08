@@ -2,6 +2,7 @@
 
 #include "layout.hpp"
 #include "model.hpp"
+#include "presets.hpp"
 #include <Eigen/Dense>
 
 struct AdjointResult {
@@ -11,4 +12,6 @@ struct AdjointResult {
 
 AdjointResult solve_adjoint(
     const Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> &z_history,
-    const double h, const ModelParameters &params, const ModelGeometry &geom);
+    const Eigen::VectorXd &u, const double h,
+    const AdjointParameters &adjoint_params, const ModelParameters &params,
+    const ModelGeometry &geom);

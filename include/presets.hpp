@@ -19,6 +19,12 @@ struct SimulationType {
   SolverType solver_type = SolverType::rk4;
 };
 
+struct AdjointParameters {
+  double b_phi2 = 1;
+  double b_phi3 = 1;
+  double b_u = 1;
+};
+
 struct Scenario {
   std::string name{};
   Eigen::Vector3d theta_init = {0, -std::numbers::pi / 2,
@@ -27,6 +33,7 @@ struct Scenario {
   SimulationTimeParameters sim_time;
   BaumgarteParameters baumgarte;
   double force_value = 2;
+  AdjointParameters adjoint;
 };
 
 namespace simulation_scenarios {
@@ -38,6 +45,12 @@ inline const Scenario basic_implicit_euler{
 inline const Scenario test_finite_adjoint{
     .sim_type{.solver_type = SolverType::implicit_euler},
     .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
+
+inline const Scenario adjoint_implicit_euler{
+    .name{"adjoint_implicit_euler"},
+    .sim_type{.option = Analysis::adjoint,
+              .solver_type = SolverType::implicit_euler},
+};
 } // namespace simulation_scenarios
 
 std::string analysis_to_string(const Analysis &analysis);
