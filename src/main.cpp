@@ -1,8 +1,10 @@
 #include "analysis.hpp"
 #include "data.hpp"
+#include "optimization.hpp"
 #include "presets.hpp"
 #include "process_presets.hpp"
 #include "simulation.hpp"
+#include <iostream>
 
 int main() {
 
@@ -19,6 +21,11 @@ int main() {
   post_sim_data = calculate_post_simulation_data(
       sim_res, discrete_preset.params, discrete_preset.geom);
   save_simulation(scenario_discrete, sim_res, post_sim_data);
+
+  const auto &adjoint_scenario = simulation_scenarios::adjoint_implicit_euler;
+  const auto adjoint_preset = prepare_common_preset(adjoint_scenario);
+  auto adjoint_res =
+      adjoint_optimization_loop(adjoint_preset, adjoint_scenario.adjoint);
 
   return 0;
 }

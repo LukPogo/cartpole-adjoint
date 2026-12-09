@@ -29,7 +29,8 @@ add_library(cartpole_core src/dynamics.cpp src/simulation.cpp src/adjoint.cpp
     src/energy.cpp
     src/process_presets.cpp
     src/presets.cpp
-    src/functional.cpp) 
+    src/functional.cpp
+    src/optimization.cpp) 
 
 target_compile_features(cartpole_core PUBLIC cxx_std_23)
 target_link_libraries(cartpole_core PUBLIC Eigen3::Eigen Boost::headers HighFive::HighFive)

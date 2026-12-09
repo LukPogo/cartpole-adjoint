@@ -20,9 +20,12 @@ struct SimulationType {
 };
 
 struct AdjointParameters {
-  double b_phi2 = 1;
-  double b_phi3 = 1;
-  double b_u = 1;
+  double b_phi2 = 1.;
+  double b_phi3 = 1.;
+  double b_u = 1.;
+  int max_iter = 200;
+  double alpha_scaling_coefficient = 0.5;
+  double relative_gradient_tolerance = 1e-3;
 };
 
 struct Scenario {
@@ -50,7 +53,7 @@ inline const Scenario adjoint_implicit_euler{
     .name{"adjoint_implicit_euler"},
     .sim_type{.option = Analysis::adjoint,
               .solver_type = SolverType::implicit_euler},
-};
+    .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
 } // namespace simulation_scenarios
 
 std::string analysis_to_string(const Analysis &analysis);
