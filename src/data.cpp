@@ -1,5 +1,6 @@
 #include "data.hpp"
 #include "analysis.hpp"
+#include "optimization.hpp"
 #include "presets.hpp"
 #include <filesystem>
 #include <stdexcept>
@@ -51,10 +52,27 @@ void save_metadata(HighFive::File &file, const Scenario &scenario) {
       file.createAttribute("baumgarte_alpha", scenario.baumgarte.alpha);
       file.createAttribute("baumgarte_beta", scenario.baumgarte.beta);
     }
-    return;
+    break;
   case SolverType::implicit_euler:
-    return;
+    break;
   case SolverType::newmark:
+    break;
+  }
+
+  switch (scenario.sim_type.option) {
+  case Analysis::adjoint:
+    file.createAttribute("alpha_scaling_coefficient",
+                         scenario.adjoint.alpha_scaling_coefficient);
+    file.createAttribute("b_phi2", scenario.adjoint.b_phi2);
+    file.createAttribute("b_phi3", scenario.adjoint.b_phi3);
+    file.createAttribute("b_u", scenario.adjoint.b_u);
+    file.createAttribute("max_iter", scenario.adjoint.max_iter);
+    file.createAttribute("relative_gradient_tolerance",
+                         scenario.adjoint.relative_gradient_tolerance);
+    return;
+  case Analysis::dynamics:
+    return;
+  case Analysis::mpc:
     return;
   }
 }
@@ -75,4 +93,29 @@ void save_simulation(const Scenario &scenario, const DynamicsSimResult &res,
   save_dynamics_data(file, res, data.energy_data);
   save_phi_data(file, data.phi_data);
   save_metadata(file, scenario);
+}
+
+void save_adjoint(const Scenario &adjoint_scenario,
+                  const AdjointOptimizationResult &adjoint_res,
+                  const PostSimulationData &data) {
+
+  if (adjoint_scenario.name.empty()) {
+    throw std::invalid_argument("scenario name is empty");
+  }
+
+  const auto path = output_path(adjoint_scenario);
+
+  std::filesystem::create_directories(path.parent_path());
+  HighFive::File file(path.string(), HighFive::File::Truncate);
+
+  file.createDataSet("solve_time",
+                     adjoint_res.dynamics_res_final.solve_time_history);
+  file.createDataSet("time_simulation", adjoint_res.time_simulation_history);
+  file.createDataSet("time_adjoint", adjoint_res.time_adjoint_history);
+  file.createDataSet("J", adjoint_res.J_history);
+  file.createDataSet("norm_dJ_du", adjoint_res.norm_dJ_du_history);
+
+  save_dynamics_data(file, adjoint_res.dynamics_res_final, data.energy_data);
+  save_phi_data(file, data.phi_data);
+  save_metadata(file, adjoint_scenario);
 }

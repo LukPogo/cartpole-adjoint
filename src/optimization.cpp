@@ -65,9 +65,15 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
     }
   }
 
+  auto adjoint_dynamics = DynamicsSimResult{
+      .common_history{.time = sim_params.time,
+                      .z_history = std::move(sim_res.z_history)},
+      .u_history = u,
+      .solve_time_history = std::move(sim_res.solve_time_history),
+      .implicit_history{std::move(sim_res.implicit_history)}};
+
   return AdjointOptimizationResult{
-      .z_final{std::move(sim_res.z_history)},
-      .u_final{std::move(u)},
+      .dynamics_res_final{std::move(adjoint_dynamics)},
       .J_history{std::move(J_history)},
       .norm_dJ_du_history{std::move(norm_dJ_du_history)},
       .time_simulation_history{std::move(time_simulation_history)},

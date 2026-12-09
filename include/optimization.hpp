@@ -4,11 +4,11 @@
 
 #include "presets.hpp"
 #include "process_presets.hpp"
+#include "simulation.hpp"
 #include <Eigen/Dense>
 
 struct AdjointOptimizationResult {
-  Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> z_final;
-  Eigen::VectorXd u_final;
+  DynamicsSimResult dynamics_res_final;
   Eigen::VectorXd J_history;
   Eigen::VectorXd norm_dJ_du_history;
   Eigen::VectorXd time_simulation_history;
