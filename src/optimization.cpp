@@ -3,8 +3,24 @@
 #include "discrete_dynamics.hpp"
 #include "functional.hpp"
 #include "simulation.hpp"
+#include <iostream>
 
 #include <chrono>
+
+double calculate_borwein_alpha(const Eigen::VectorXd &u,
+                               const Eigen::VectorXd &u_prev,
+                               const Eigen::VectorXd &g,
+                               const Eigen::VectorXd &g_prev,
+                               const double alpha_prev) {
+  auto du = u - u_prev;
+  auto dg = g - g_prev;
+
+  if (du.dot(dg) <= 0)
+    return alpha_prev;
+
+  return (du.dot(du)) / (du.dot(dg));
+  // return (dg.dot(dg)) / (dg.dot(dg));
+}
 
 AdjointOptimizationResult
 adjoint_optimization_loop(const ProcessedPreset &proc_preset,
@@ -22,8 +38,7 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   const int max_iter = adjoint_params.max_iter;
   const double eps = adjoint_params.relative_gradient_tolerance;
-  const double alpha =
-      adjoint_params.alpha_scaling_coefficient / (h * adjoint_params.b_u);
+  double alpha = adjoint_params.alpha_scaling_coefficient / (h);
 
   Eigen::VectorXd J_history(max_iter), norm_dJ_du_history(max_iter),
       time_simulation_history(max_iter), time_adjoint_history(max_iter);
@@ -33,34 +48,73 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
   DiscreteDynamicsResult sim_res;
   AdjointResult adjoint_res;
 
+  auto g_prev = adjoint_res.dJ_du;
+  auto g = adjoint_res.dJ_du;
+
   int iter{};
 
+  double J{};
+
+  auto t_s_sim = std::chrono::steady_clock::now();
+  auto t_e_sim = std::chrono::steady_clock::now();
+
+  auto u_orig = u;
+
   for (; iter < max_iter; iter++) {
+
     if (iter >= 1)
-      u -= alpha * adjoint_res.dJ_du;
-    auto t_s_sim = std::chrono::steady_clock::now();
-    sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
-    auto t_e_sim = std::chrono::steady_clock::now();
+
+    if (iter >= 1) {
+      u_orig = u;
+      for (int i = 0; i < 50; i++) {
+        u -= alpha * adjoint_res.dJ_du;
+        t_s_sim = std::chrono::steady_clock::now();
+        sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
+        t_e_sim = std::chrono::steady_clock::now();
+        J = calculate_J(sim_res.z_history, u, h, adjoint_params);
+
+        if (J_history(iter - 1) - J >= 0) {
+          alpha *= 1.1;
+          break;
+        } else {
+          u = u_orig;
+          alpha *= 0.5;
+        }
+      }
+    } else {
+      t_s_sim = std::chrono::steady_clock::now();
+      sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
+      t_e_sim = std::chrono::steady_clock::now();
+      J = calculate_J(sim_res.z_history, u, h, adjoint_params);
+    }
+
+    g_prev = adjoint_res.dJ_du;
+
     auto t_s_adj = std::chrono::steady_clock::now();
     adjoint_res =
         solve_adjoint(sim_res.z_history, u, h, adjoint_params, params, geom);
     auto t_e_adj = std::chrono::steady_clock::now();
 
+    g = adjoint_res.dJ_du;
+
     if (iter == 0)
       g_0 = adjoint_res.dJ_du.norm();
 
-    J_history(iter) = calculate_J(sim_res.z_history, u, h, adjoint_params);
+    J_history(iter) = J;
     norm_dJ_du_history(iter) = adjoint_res.dJ_du.norm();
+
+    // if (iter >= 1 && norm_dJ_du_history(iter) / g_0 <= 5e-2)
+    //   alpha = calculate_borwein_alpha(u, u_orig, g, g_prev, alpha);
     time_simulation_history(iter) =
         std::chrono::duration<double>(t_e_sim - t_s_sim).count();
     time_adjoint_history(iter) =
         std::chrono::duration<double>(t_e_adj - t_s_adj).count();
 
     if (adjoint_res.dJ_du.norm() <= eps * g_0) {
-      J_history.conservativeResize(iter);
-      norm_dJ_du_history.conservativeResize(iter);
-      time_simulation_history.conservativeResize(iter);
-      time_adjoint_history.conservativeResize(iter);
+      J_history.conservativeResize(iter + 1);
+      norm_dJ_du_history.conservativeResize(iter + 1);
+      time_simulation_history.conservativeResize(iter + 1);
+      time_adjoint_history.conservativeResize(iter + 1);
       break;
     }
   }

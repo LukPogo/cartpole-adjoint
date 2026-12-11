@@ -3,9 +3,7 @@
 #include "optimization.hpp"
 #include "presets.hpp"
 #include "process_presets.hpp"
-
 #include "simulation.hpp"
-#include <iostream>
 
 int main() {
 
