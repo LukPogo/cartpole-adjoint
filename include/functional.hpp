@@ -11,3 +11,6 @@ double
 calculate_J(const Eigen::Matrix<double, Eigen::Dynamic, layout::n_z> &z_history,
             const Eigen::VectorXd &u, const double h,
             const AdjointParameters &adjoint_params);
+
+VectorZ calculate_dS_dz_N(const VectorZ &z_N,
+                          const AdjointParameters &adjoint_params);

@@ -32,13 +32,12 @@ AdjointResult solve_adjoint(
 
   const auto C = calculate_C_k();
 
-  // p_N = 0 and S = 0
+  // p_N = S
   for (int k = N - 1; k >= 0; k--) {
-    const VectorZ p_next = (k == N - 1)
-                               ? VectorZ::Zero()
-                               : VectorZ(p_history.row(k + 1).transpose());
-
     const VectorZ z_next = z_history.row(k + 1).transpose();
+    const VectorZ p_next =
+        (k == N - 1) ? VectorZ(-calculate_dS_dz_N(z_next, adjoint_params))
+                     : VectorZ(p_history.row(k + 1).transpose());
     const VectorZ p = solve_adjoint_multiplier(z_next, p_next, h,
                                                adjoint_params, params, geom);
     const double dJ_du_k = h * calculate_dl_du(u(k), adjoint_params) + C.dot(p);

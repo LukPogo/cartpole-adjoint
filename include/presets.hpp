@@ -26,6 +26,14 @@ struct AdjointParameters {
   int max_iter = 200;
   double alpha_scaling_coefficient = 0.5;
   double relative_gradient_tolerance = 1e-3;
+  double bt_phi2 = 1.;
+  double bt_phi3 = 1.;
+  double bt_x1 = 1.;
+  double bt_v1 = 1.;
+  double bt_v2 = 1.;
+  double bt_v3 = 1.;
+  int stagnation_window = 50;
+  double relative_cost_tolerance = 1e-4;
 };
 
 struct Scenario {
@@ -49,11 +57,28 @@ inline const Scenario test_finite_adjoint{
     .sim_type{.solver_type = SolverType::implicit_euler},
     .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
 
+inline const Scenario adjoint_implicit_euler_debug{
+    .name{"adjoint_implicit_euler_debug"},
+    .sim_type{.option = Analysis::adjoint,
+              .solver_type = SolverType::implicit_euler},
+    .sim_time{.t0 = 0, .tk = .2, .h = 1e-3}};
 inline const Scenario adjoint_implicit_euler{
     .name{"adjoint_implicit_euler"},
     .sim_type{.option = Analysis::adjoint,
               .solver_type = SolverType::implicit_euler},
-    .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
+    .sim_time{.t0 = 0, .tk = 2, .h = 1e-3},
+    .adjoint{.b_phi2{3.65},
+             .b_phi3{3.65},
+             .b_u{0.0025},
+             .max_iter{3000},
+             .alpha_scaling_coefficient{1.},
+             .relative_gradient_tolerance{1e-4},
+             .bt_phi2{100.},
+             .bt_phi3{100.},
+             .bt_x1{100.},
+             .bt_v1{100.},
+             .bt_v2{100.},
+             .bt_v3{100.}}};
 } // namespace simulation_scenarios
 
 std::string analysis_to_string(const Analysis &analysis);
