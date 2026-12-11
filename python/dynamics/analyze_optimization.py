@@ -34,7 +34,7 @@ def main():
     plot_angles(data, before)
 
     plot_energy(data, label="optimized")
-    animate_cartpole(data, 30, save_path="figures/swingup.mp4")
+    animate_cartpole(data, 30)
 
 
 if __name__ == "__main__":

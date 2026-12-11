@@ -21,6 +21,7 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
   const VectorZ z_0 = prepare_z_0(state_init, u(0), params, geom);
 
   const int max_iter = adjoint_params.max_iter;
+  const int max_backtracking_i = adjoint_params.max_backtracking_i;
   const double eps = adjoint_params.relative_gradient_tolerance;
   const int window = adjoint_params.stagnation_window;
   const double tol_J = adjoint_params.relative_cost_tolerance;
@@ -44,11 +45,14 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   auto u_orig = u;
 
+  int saved_iterations{};
+
   for (; iter < max_iter; iter++) {
 
     if (iter >= 1) {
       u_orig = u;
-      for (int i = 0; i < 50; i++) {
+      int i = 0;
+      for (; i < max_backtracking_i; i++) {
         u -= alpha * adjoint_res.dJ_du;
         t_s_sim = std::chrono::steady_clock::now();
         sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
@@ -62,6 +66,10 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
           u = u_orig;
           alpha *= 0.5;
         }
+      }
+      if (i == max_backtracking_i) {
+        sim_res = discrete_dynamics_forward(z_0, u_orig, h, params, geom);
+        break;
       }
     } else {
       t_s_sim = std::chrono::steady_clock::now();
@@ -86,21 +94,22 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
     time_adjoint_history(iter) =
         std::chrono::duration<double>(t_e_adj - t_s_adj).count();
 
-    if (iter >= window) {
-      const double J_old = J_history(iter - window);
-      if (J_old - J_history(iter) <= tol_J * std::abs(J_old))
+    saved_iterations++;
+
+    if (saved_iterations - 1 >= window) {
+      const double J_old = J_history(saved_iterations - window - 1);
+      if (J_old - J_history(saved_iterations - 1) <= tol_J * std::abs(J_old))
         break;
     }
 
     if (adjoint_res.dJ_du.norm() <= eps * g_0)
       break;
   }
-  if (iter != max_iter) {
-    J_history.conservativeResize(iter + 1);
-    norm_dJ_du_history.conservativeResize(iter + 1);
-    time_simulation_history.conservativeResize(iter + 1);
-    time_adjoint_history.conservativeResize(iter + 1);
-  }
+
+  J_history.conservativeResize(saved_iterations);
+  norm_dJ_du_history.conservativeResize(saved_iterations);
+  time_simulation_history.conservativeResize(saved_iterations);
+  time_adjoint_history.conservativeResize(saved_iterations);
 
   auto adjoint_dynamics = DynamicsSimResult{
       .common_history{.time = sim_params.time,
