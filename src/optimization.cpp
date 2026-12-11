@@ -105,6 +105,19 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
     // if (iter >= 1 && norm_dJ_du_history(iter) / g_0 <= 5e-2)
     //   alpha = calculate_borwein_alpha(u, u_orig, g, g_prev, alpha);
+    const int window = adjoint_params.stagnation_window;
+    const double tol_J = adjoint_params.relative_cost_tolerance;
+
+    if (iter >= window) {
+      const double J_old = J_history(iter - window);
+      if (J_old - J_history(iter) <= tol_J * std::abs(J_old)) {
+        J_history.conservativeResize(iter + 1);
+        norm_dJ_du_history.conservativeResize(iter + 1);
+        time_simulation_history.conservativeResize(iter + 1);
+        time_adjoint_history.conservativeResize(iter + 1);
+        break;
+      }
+    }
     time_simulation_history(iter) =
         std::chrono::duration<double>(t_e_sim - t_s_sim).count();
     time_adjoint_history(iter) =
