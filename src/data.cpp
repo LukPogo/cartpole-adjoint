@@ -128,6 +128,8 @@ void save_adjoint(const Scenario &adjoint_scenario,
   file.createDataSet("time_adjoint", adjoint_res.time_adjoint_history);
   file.createDataSet("J", adjoint_res.J_history);
   file.createDataSet("norm_dJ_du", adjoint_res.norm_dJ_du_history);
+  file.createAttribute("stop_reason",
+                       stop_reason_to_string(adjoint_res.stop_reason));
 
   save_dynamics_data(file, adjoint_res.dynamics_res_final, data.energy_data);
   save_phi_data(file, data.phi_data);

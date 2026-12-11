@@ -5,6 +5,22 @@
 #include "simulation.hpp"
 #include <chrono>
 #include <cmath>
+#include <stdexcept>
+#include <string>
+
+std::string stop_reason_to_string(const OptimizationStopReason stop_reason) {
+  switch (stop_reason) {
+  case OptimizationStopReason::max_iterations:
+    return "max_iterations";
+  case OptimizationStopReason::gradient_convergence:
+    return "gradient_convergence";
+  case OptimizationStopReason::max_line_search:
+    return "max_line_search";
+  case OptimizationStopReason::stagnation:
+    return "stagnation";
+  }
+  throw std::logic_error("improper otpimization stop reason type provided");
+}
 
 AdjointOptimizationResult
 adjoint_optimization_loop(const ProcessedPreset &proc_preset,
@@ -49,6 +65,8 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   int saved_iterations{};
 
+  OptimizationStopReason stop_reason = OptimizationStopReason::max_iterations;
+
   for (; iter < max_iter; iter++) {
 
     int simulation_counter{};
@@ -72,6 +90,7 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
       }
       if (i == max_backtracking_i) {
         sim_res = discrete_dynamics_forward(z_0, u_orig, h, params, geom);
+        stop_reason = OptimizationStopReason::max_line_search;
         break;
       }
     } else {
@@ -100,14 +119,18 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
     saved_iterations++;
 
-    if (saved_iterations - 1 >= window) {
-      const double J_old = J_history(saved_iterations - window - 1);
-      if (J_old - J_history(saved_iterations - 1) <= tol_J * std::abs(J_old))
-        break;
+    if (adjoint_res.dJ_du.norm() <= eps * g_0) {
+      stop_reason = OptimizationStopReason::gradient_convergence;
+      break;
     }
 
-    if (adjoint_res.dJ_du.norm() <= eps * g_0)
-      break;
+    if (saved_iterations - 1 >= window) {
+      const double J_old = J_history(saved_iterations - window - 1);
+      if (J_old - J_history(saved_iterations - 1) <= tol_J * std::abs(J_old)) {
+        stop_reason = OptimizationStopReason::stagnation;
+        break;
+      }
+    }
   }
 
   J_history.conservativeResize(saved_iterations);
@@ -129,5 +152,6 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
       .norm_dJ_du_history{std::move(norm_dJ_du_history)},
       .time_step_search_history{std::move(time_step_search_history)},
       .time_adjoint_history{std::move(time_adjoint_history)},
-      .simulation_counter_history{std::move(simulation_counter_history)}};
+      .simulation_counter_history{std::move(simulation_counter_history)},
+      .stop_reason = stop_reason};
 }

@@ -25,14 +25,18 @@ def has_stagnated(adj: AdjointData, attrs: dict) -> bool:
 
 
 def stop_reason(adj: AdjointData, attrs: dict) -> str:
-    # inferred from the histories until the reason is saved explicitly
+    # saved by the optimizer since the stop_reason attribute exists
+    if "stop_reason" in attrs:
+        return attrs["stop_reason"]
+
+    # older files: inferred from the histories
     if has_converged(adj, attrs):
-        return "gradient tolerance"
+        return "gradient_convergence (inferred)"
     if has_stagnated(adj, attrs):
-        return "cost stagnation"
+        return "stagnation (inferred)"
     if adj.J.size >= attrs["max_iter"]:
-        return "max_iter reached"
-    return "backtracking exhausted"
+        return "max_iterations (inferred)"
+    return "max_line_search (inferred)"
 
 
 def print_optimization_summary(adj: AdjointData, attrs: dict):
