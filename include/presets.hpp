@@ -55,8 +55,22 @@ inline const Scenario basic_implicit_euler{
     .name{"basic_implicit_euler"},
     .sim_type{.solver_type = SolverType::implicit_euler}};
 inline const Scenario test_finite_adjoint{
+    .name{"test_finite_adjoint"},
     .sim_type{.solver_type = SolverType::implicit_euler},
-    .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3}};
+    .sim_time{.t0 = 0, .tk = 0.2, .h = 1e-3},
+    .adjoint{.b_phi2{1},
+             .b_phi3{2},
+             .b_u{3},
+             .max_iter{3000},
+             .alpha_scaling_coefficient{1.},
+             .relative_gradient_tolerance{1e-4},
+             .bt_phi2{7},
+             .bt_phi3{8},
+             .bt_x1{9},
+             .bt_v1{4},
+             .bt_v2{5},
+             .bt_v3{6},
+             .max_backtracking_i{10}}};
 
 inline const Scenario adjoint_implicit_euler_debug{
     .name{"adjoint_implicit_euler_debug"},

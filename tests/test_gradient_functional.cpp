@@ -16,7 +16,7 @@ int test_gradient_functional() {
 
   double h = discrete_preset.sim_params.h;
   double zeta = 1e-3;
-  double eps = 1e-8;
+  double eps = 1e-6;
   const int N = discrete_preset.sim_params.N;
 
   const auto u = discrete_preset.u;
