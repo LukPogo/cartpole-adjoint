@@ -43,3 +43,34 @@ def load_phi_data(path):
         phi_acc = np.asarray(file["phi_acc"], dtype=np.float64)
 
     return PhiData(phi_pos, phi_vel, phi_acc)
+
+
+@dataclass
+class AdjointData:
+    J: np.ndarray
+    norm_dJ_du: np.ndarray
+    time_simulation: np.ndarray
+    time_adjoint: np.ndarray
+
+
+def load_adjoint_data(path) -> AdjointData:
+
+    with h5py.File(path, "r") as file:
+        J = np.asarray(file["J"], dtype=np.float64).ravel()
+        norm_dJ_du = np.asarray(file["norm_dJ_du"], dtype=np.float64).ravel()
+        time_simulation = np.asarray(file["time_simulation"], dtype=np.float64).ravel()
+        time_adjoint = np.asarray(file["time_adjoint"], dtype=np.float64).ravel()
+
+    return AdjointData(J, norm_dJ_du, time_simulation, time_adjoint)
+
+
+def load_attributes(path) -> dict:
+
+    with h5py.File(path, "r") as file:
+        attrs = {}
+        for key, value in file.attrs.items():
+            if isinstance(value, bytes):
+                value = value.decode()
+            attrs[key] = value
+
+    return attrs

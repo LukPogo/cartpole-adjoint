@@ -20,6 +20,22 @@ def plot_energy_comparison(c_data: SimData, d_data: SimData):
     plt.show()
 
 
+def plot_energy(data: SimData, label: str = "Implicit Euler"):
+    time = data.time
+    energy = data.energy
+
+    fig, ax = plt.subplots()
+
+    ax.set_title(f"Energy: {label}")
+    ax.set_xlabel("Time [s]")
+    ax.set_ylabel("Energy [J]")
+
+    ax.plot(time, energy, label=label, color="g", lw=2)
+    ax.legend()
+
+    plt.show()
+
+
 def print_energy_stats(c_data: SimData, d_data: SimData):
     cont_energy = c_data.energy
     disc_energy = d_data.energy

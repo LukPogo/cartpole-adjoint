@@ -5,7 +5,7 @@ from load_data import SimData, load_data
 from matplotlib.patches import Rectangle
 
 
-def animate_cartpole(data: SimData):
+def animate_cartpole(data: SimData, fps: int = 25, save_path: str | None = None):
 
     states = data.states
     r1 = states[:, 0:2]
@@ -75,10 +75,20 @@ def animate_cartpole(data: SimData):
 
         return cart, pole1, pole2
 
-    frames = states.shape[0]
+    h = data.time[1, 0] - data.time[0, 0]
+    frame_step = max(1, round(1 / (h * fps)))
+    frames = range(0, states.shape[0], frame_step)
 
-    ani = animation.FuncAnimation(fig=fig, func=update, frames=frames, interval=30)
-    plt.show()
+    ani = animation.FuncAnimation(
+        fig=fig, func=update, frames=frames, interval=1000 / fps
+    )
+
+    if save_path is None:
+        plt.show()
+    elif save_path.endswith(".gif"):
+        ani.save(save_path, writer=animation.PillowWriter(fps=fps), dpi=100)
+    else:
+        ani.save(save_path, writer=animation.FFMpegWriter(fps=fps), dpi=150)
 
 
 def main():
