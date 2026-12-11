@@ -29,7 +29,9 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
   double alpha = adjoint_params.alpha_scaling_coefficient / (h);
 
   Eigen::VectorXd J_history(max_iter), norm_dJ_du_history(max_iter),
-      time_simulation_history(max_iter), time_adjoint_history(max_iter);
+      time_step_search_history(max_iter), time_adjoint_history(max_iter);
+
+  Eigen::VectorXi simulation_counter_history(max_iter);
 
   double g_0{};
 
@@ -40,8 +42,8 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   double J{};
 
-  auto t_s_sim = std::chrono::steady_clock::now();
-  auto t_e_sim = std::chrono::steady_clock::now();
+  auto t_s_ls = std::chrono::steady_clock::now();
+  auto t_e_ls = std::chrono::steady_clock::now();
 
   auto u_orig = u;
 
@@ -49,14 +51,15 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   for (; iter < max_iter; iter++) {
 
+    int simulation_counter{};
+    t_s_ls = std::chrono::steady_clock::now();
     if (iter >= 1) {
       u_orig = u;
       int i = 0;
       for (; i < max_backtracking_i; i++) {
+        simulation_counter++;
         u -= alpha * adjoint_res.dJ_du;
-        t_s_sim = std::chrono::steady_clock::now();
         sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
-        t_e_sim = std::chrono::steady_clock::now();
         J = calculate_J(sim_res.z_history, u, h, adjoint_params);
 
         if (J_history(iter - 1) - J >= 0) {
@@ -72,11 +75,11 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
         break;
       }
     } else {
-      t_s_sim = std::chrono::steady_clock::now();
+      simulation_counter = 1;
       sim_res = discrete_dynamics_forward(z_0, u, h, params, geom);
-      t_e_sim = std::chrono::steady_clock::now();
       J = calculate_J(sim_res.z_history, u, h, adjoint_params);
     }
+    t_e_ls = std::chrono::steady_clock::now();
 
     auto t_s_adj = std::chrono::steady_clock::now();
     adjoint_res =
@@ -89,10 +92,11 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
     J_history(iter) = J;
     norm_dJ_du_history(iter) = adjoint_res.dJ_du.norm();
 
-    time_simulation_history(iter) =
-        std::chrono::duration<double>(t_e_sim - t_s_sim).count();
+    time_step_search_history(iter) =
+        std::chrono::duration<double>(t_e_ls - t_s_ls).count();
     time_adjoint_history(iter) =
         std::chrono::duration<double>(t_e_adj - t_s_adj).count();
+    simulation_counter_history(iter) = simulation_counter;
 
     saved_iterations++;
 
@@ -108,8 +112,9 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
 
   J_history.conservativeResize(saved_iterations);
   norm_dJ_du_history.conservativeResize(saved_iterations);
-  time_simulation_history.conservativeResize(saved_iterations);
+  time_step_search_history.conservativeResize(saved_iterations);
   time_adjoint_history.conservativeResize(saved_iterations);
+  simulation_counter_history.conservativeResize(saved_iterations);
 
   auto adjoint_dynamics = DynamicsSimResult{
       .common_history{.time = sim_params.time,
@@ -122,6 +127,7 @@ adjoint_optimization_loop(const ProcessedPreset &proc_preset,
       .dynamics_res_final{std::move(adjoint_dynamics)},
       .J_history{std::move(J_history)},
       .norm_dJ_du_history{std::move(norm_dJ_du_history)},
-      .time_simulation_history{std::move(time_simulation_history)},
-      .time_adjoint_history{std::move(time_adjoint_history)}};
+      .time_step_search_history{std::move(time_step_search_history)},
+      .time_adjoint_history{std::move(time_adjoint_history)},
+      .simulation_counter_history{std::move(simulation_counter_history)}};
 }

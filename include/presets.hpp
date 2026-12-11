@@ -34,7 +34,7 @@ struct AdjointParameters {
   double bt_v3 = 1.;
   int stagnation_window = 50;
   double relative_cost_tolerance = 1e-4;
-  int max_backtracking_i = 50;
+  int max_backtracking_i = 10;
 };
 
 struct Scenario {
@@ -80,7 +80,7 @@ inline const Scenario adjoint_implicit_euler{
              .bt_v1{100.},
              .bt_v2{100.},
              .bt_v3{100.},
-             .max_backtracking_i{50}}};
+             .max_backtracking_i{10}}};
 } // namespace simulation_scenarios
 
 std::string analysis_to_string(const Analysis &analysis);

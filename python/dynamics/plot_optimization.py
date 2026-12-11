@@ -16,14 +16,36 @@ def has_converged(adj: AdjointData, attrs: dict) -> bool:
     return bool(ratio <= attrs["relative_gradient_tolerance"])
 
 
+def has_stagnated(adj: AdjointData, attrs: dict) -> bool:
+    window = int(attrs["stagnation_window"])
+    if adj.J.size <= window:
+        return False
+    J_old = adj.J[-1 - window]
+    return bool(J_old - adj.J[-1] <= attrs["relative_cost_tolerance"] * abs(J_old))
+
+
+def stop_reason(adj: AdjointData, attrs: dict) -> str:
+    # inferred from the histories until the reason is saved explicitly
+    if has_converged(adj, attrs):
+        return "gradient tolerance"
+    if has_stagnated(adj, attrs):
+        return "cost stagnation"
+    if adj.J.size >= attrs["max_iter"]:
+        return "max_iter reached"
+    return "backtracking exhausted"
+
+
 def print_optimization_summary(adj: AdjointData, attrs: dict):
     n_iter = adj.J.size
     ratio = adj.norm_dJ_du[-1] / adj.norm_dJ_du[0]
-    reason = "converged" if has_converged(adj, attrs) else "max_iter reached"
-    alpha = attrs["alpha_scaling_coefficient"] / (attrs["h"])
+    alpha = attrs["alpha_scaling_coefficient"] / attrs["h"]
 
     print(f"Scenario:\t{attrs['name']}")
-    print(f"Iterations:\t{n_iter} / {attrs['max_iter']}\t({reason})")
+    print(
+        f"Problem:\tt = [{attrs['t0']:g}, {attrs['tk']:g}] s\th = {attrs['h']:g} s\t"
+        f"u_init = {attrs['force_value']:g} N"
+    )
+    print(f"Iterations:\t{n_iter} / {attrs['max_iter']}\t({stop_reason(adj, attrs)})")
     print(
         f"J:\t\t{adj.J[0]:.6e} -> {adj.J[-1]:.6e}\t"
         f"(J_end/J_0={adj.J[-1] / adj.J[0]:.3e})"
@@ -33,10 +55,22 @@ def print_optimization_summary(adj: AdjointData, attrs: dict):
         f"(tolerance {attrs['relative_gradient_tolerance']:.1e})"
     )
     print(
-        f"Weights:\tb_phi2={attrs['b_phi2']:g}\tb_phi3={attrs['b_phi3']:g}\t"
+        f"Stagnation:\twindow = {attrs['stagnation_window']}\t"
+        f"tolerance = {attrs['relative_cost_tolerance']:.1e}"
+    )
+    print(
+        f"Running:\tb_phi2={attrs['b_phi2']:g}\tb_phi3={attrs['b_phi3']:g}\t"
         f"b_u={attrs['b_u']:g}"
     )
-    print(f"Step:\t\tc={attrs['alpha_scaling_coefficient']:g}\talpha={alpha:.3e}")
+    print(
+        f"Terminal:\tbt_phi2={attrs['bt_phi2']:g}\tbt_phi3={attrs['bt_phi3']:g}\t"
+        f"bt_v2={attrs['bt_v2']:g}\tbt_v3={attrs['bt_v3']:g}\t"
+        f"bt_x1={attrs['bt_x1']:g}\tbt_v1={attrs['bt_v1']:g}"
+    )
+    print(
+        f"Step:\t\tc={attrs['alpha_scaling_coefficient']:g}\talpha_0={alpha:.3e}\t"
+        f"max backtracking = {attrs['max_backtracking_i']}"
+    )
 
     n_increase = int(np.sum(np.diff(adj.J) > 0))
     if n_increase:
@@ -44,16 +78,30 @@ def print_optimization_summary(adj: AdjointData, attrs: dict):
 
 
 def print_iteration_time_stats(adj: AdjointData):
-    sim_ms = adj.time_simulation * 1e3
+    search_ms = adj.time_step_search * 1e3
     adj_ms = adj.time_adjoint * 1e3
+    n_sim = adj.simulation_counter
+    # every simulation in an iteration's step search costs about the same
+    sim_ms = search_ms / n_sim
+
     print(
-        f"Forward simulation:\tmedian={np.median(sim_ms):.2f} ms\t"
-        f"total={sim_ms.sum():.1f} ms"
+        f"Step search:\t\tmedian={np.median(search_ms):.2f} ms\t"
+        f"total={search_ms.sum():.1f} ms"
     )
+    print(
+        f"Forward simulations:\ttotal={n_sim.sum()}\t"
+        f"per iteration: mean={n_sim.mean():.2f}, max={n_sim.max()}\t"
+        f"rejected steps={int((n_sim - 1).clip(min=0).sum())}"
+    )
+    print(f"One simulation:\t\tmedian={np.median(sim_ms):.2f} ms")
     print(f"Adjoint:\t\tmedian={np.median(adj_ms):.2f} ms\ttotal={adj_ms.sum():.1f} ms")
     print(
-        f"Median ratio adjoint / forward:\t"
-        f"{np.median(adj.time_adjoint) / np.median(adj.time_simulation):.2f}"
+        f"Median ratio adjoint / one simulation:\t"
+        f"{np.median(adj_ms) / np.median(sim_ms):.2f}"
+    )
+    print(
+        f"Share of adjoint in total time:\t"
+        f"{adj_ms.sum() / (adj_ms.sum() + search_ms.sum()):.2f}"
     )
 
 

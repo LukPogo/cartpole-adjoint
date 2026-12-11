@@ -19,7 +19,7 @@ import h5py
 import numpy as np
 
 # Dataset names (full HDF5 paths) whose values differ between runs by design.
-INFORMATIVE_DATASETS = {"solve_time", "time_simulation", "time_adjoint"}
+INFORMATIVE_DATASETS = {"solve_time", "time_step_search", "time_adjoint"}
 
 
 def collect_datasets(file: h5py.File) -> dict[str, np.ndarray]:

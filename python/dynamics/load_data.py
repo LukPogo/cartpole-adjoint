@@ -49,8 +49,9 @@ def load_phi_data(path):
 class AdjointData:
     J: np.ndarray
     norm_dJ_du: np.ndarray
-    time_simulation: np.ndarray
+    time_step_search: np.ndarray
     time_adjoint: np.ndarray
+    simulation_counter: np.ndarray
 
 
 def load_adjoint_data(path) -> AdjointData:
@@ -58,10 +59,17 @@ def load_adjoint_data(path) -> AdjointData:
     with h5py.File(path, "r") as file:
         J = np.asarray(file["J"], dtype=np.float64).ravel()
         norm_dJ_du = np.asarray(file["norm_dJ_du"], dtype=np.float64).ravel()
-        time_simulation = np.asarray(file["time_simulation"], dtype=np.float64).ravel()
+        time_step_search = np.asarray(
+            file["time_step_search"], dtype=np.float64
+        ).ravel()
         time_adjoint = np.asarray(file["time_adjoint"], dtype=np.float64).ravel()
+        simulation_counter = np.asarray(
+            file["simulation_counter"], dtype=np.int64
+        ).ravel()
 
-    return AdjointData(J, norm_dJ_du, time_simulation, time_adjoint)
+    return AdjointData(
+        J, norm_dJ_du, time_step_search, time_adjoint, simulation_counter
+    )
 
 
 def load_attributes(path) -> dict:

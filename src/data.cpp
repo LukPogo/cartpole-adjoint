@@ -66,7 +66,19 @@ void save_metadata(HighFive::File &file, const Scenario &scenario) {
     file.createAttribute("b_phi2", scenario.adjoint.b_phi2);
     file.createAttribute("b_phi3", scenario.adjoint.b_phi3);
     file.createAttribute("b_u", scenario.adjoint.b_u);
+    file.createAttribute("bt_x1", scenario.adjoint.bt_x1);
+    file.createAttribute("bt_v1", scenario.adjoint.bt_v1);
+    file.createAttribute("bt_v2", scenario.adjoint.bt_v2);
+    file.createAttribute("bt_v3", scenario.adjoint.bt_v3);
+    file.createAttribute("bt_phi2", scenario.adjoint.bt_phi2);
+    file.createAttribute("bt_phi3", scenario.adjoint.bt_phi3);
     file.createAttribute("max_iter", scenario.adjoint.max_iter);
+    file.createAttribute("stagnation_window",
+                         scenario.adjoint.stagnation_window);
+    file.createAttribute("relative_cost_tolerance",
+                         scenario.adjoint.relative_cost_tolerance);
+    file.createAttribute("max_backtracking_i",
+                         scenario.adjoint.max_backtracking_i);
     file.createAttribute("relative_gradient_tolerance",
                          scenario.adjoint.relative_gradient_tolerance);
     return;
@@ -110,7 +122,9 @@ void save_adjoint(const Scenario &adjoint_scenario,
 
   file.createDataSet("solve_time",
                      adjoint_res.dynamics_res_final.solve_time_history);
-  file.createDataSet("time_simulation", adjoint_res.time_simulation_history);
+  file.createDataSet("time_step_search", adjoint_res.time_step_search_history);
+  file.createDataSet("simulation_counter",
+                     adjoint_res.simulation_counter_history);
   file.createDataSet("time_adjoint", adjoint_res.time_adjoint_history);
   file.createDataSet("J", adjoint_res.J_history);
   file.createDataSet("norm_dJ_du", adjoint_res.norm_dJ_du_history);
