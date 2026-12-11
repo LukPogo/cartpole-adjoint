@@ -88,7 +88,14 @@ DiscreteDynamicsResult discrete_dynamics_forward(
   for (int i = 0; i < N; i++) {
     const double u_k = u(i);
     auto t_s = std::chrono::steady_clock::now();
-    const StepResult solution = solve_step(z, u_k, h, params, geom);
+    StepResult solution;
+    try {
+      solution = solve_step(z, u_k, h, params, geom);
+    } catch (const std::runtime_error &e) {
+      throw std::runtime_error("step k = " + std::to_string(i) +
+                               " (t = " + std::to_string((i + 1) * h) +
+                               " s): " + e.what());
+    }
     auto t_e = std::chrono::steady_clock::now();
     z = solution.z_next;
     res.solve_time_history(i) =

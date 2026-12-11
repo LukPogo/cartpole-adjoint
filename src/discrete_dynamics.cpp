@@ -107,7 +107,7 @@ StepResult solve_step(const VectorZ &z_prev, const double u, const double h,
 
   for (iter = 0; iter < max_iter; iter++) {
     F = step_residual(z_prev, z_next, u, h, params, geom);
-    if (dz.norm() < eps && F.norm() < eps)
+    if (dz.norm() < eps * (1.0 + z_next.norm()) && F.norm() < eps)
       break;
     const auto A = dF_dz_next(z_next, h, params, geom);
     dz = A.partialPivLu().solve(-F);
@@ -116,7 +116,13 @@ StepResult solve_step(const VectorZ &z_prev, const double u, const double h,
   if (iter >= max_iter) {
     std::ostringstream msg;
     msg << "maximum iteration exceeded, q, v, a, lam norms: "
-        << qvalam_norm(F).transpose();
+        << qvalam_norm(F).transpose() << "\n  |dz| = " << dz.norm()
+        << "  |z_next| = " << z_next.norm() << "  max|q| = "
+        << z_next.segment<layout::n_q>(layout::i_q).cwiseAbs().maxCoeff()
+        << "  max|v| = "
+        << z_next.segment<layout::n_v>(layout::i_v).cwiseAbs().maxCoeff()
+        << "  max|lam| = "
+        << z_next.segment<layout::n_lam>(layout::i_lam).cwiseAbs().maxCoeff();
     throw std::runtime_error(msg.str());
   }
 
