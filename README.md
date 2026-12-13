@@ -84,7 +84,7 @@ ctest --test-dir build-debug --output-on-failure
 
 `main` runs three presets: `basic_rk4` and `basic_implicit_euler` (10 s simulation with constant force) and `adjoint_implicit_euler` (optimization). The full run takes a few minutes in Release, almost all of it in the optimization.
 
-Results are written to `data/<preset name>.h5`. Datasets hold the trajectory $z = [q;\ v;\ a;\ \lambda]$, control, energy, constraint violation on three levels, Newton statistics and, for the optimization, the history of $J$, $\|\nabla_u \hat J\|$ and timings. All preset parameters are stored as HDF5 attributes. Presets are defined in [`src/presets.cpp`](src/presets.cpp).
+Results are written to `data/<preset name>.h5`. Datasets hold the trajectory $z = [q;\ v;\ a;\ \lambda]$, control, energy, constraint violation on three levels, Newton statistics and, for the optimization, the history of $J$, $\Vert \nabla_u \hat J\Vert$ and timings. All preset parameters are stored as HDF5 attributes. Presets are defined in [`src/presets.cpp`](src/presets.cpp).
 
 ## Analysis
 
