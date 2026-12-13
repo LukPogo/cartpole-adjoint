@@ -6,7 +6,6 @@
 
 int test_geometrical_jacobian() {
 
-  // Make proper initial conditions initalizator
   Eigen::Vector<double, 9> q_init;
   Eigen::Vector<double, 9> qd_init;
   q_init.setZero();
@@ -24,7 +23,6 @@ int test_geometrical_jacobian() {
 
   const auto jacobian = constraint_jacobian(q_init, geom);
 
-  // Part where i calculate numerical jacobian
   double h = 1e-5;
   double eps = 1e-9;
 
@@ -41,7 +39,7 @@ int test_geometrical_jacobian() {
     q_vector_plus(i) += h;
     q_vector_minus(i) -= h;
 
-    auto jacobian_col =
+    VectorLam jacobian_col =
         (constraints(q_vector_plus, geom) - constraints(q_vector_minus, geom)) /
         (2 * h);
     numerical_jacobian.col(i) = jacobian_col;
@@ -61,4 +59,4 @@ int test_geometrical_jacobian() {
   return 0;
 }
 
-int main() { test_geometrical_jacobian(); }
+int main() { return test_geometrical_jacobian(); }
