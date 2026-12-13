@@ -19,7 +19,7 @@ Main objectives:
 - **Dynamics.** Two formulations of the same model:
   - continuous, acceleration-level DAE integrated with explicit RK4, optional Baumgarte stabilization;
   - implicit Euler (BDF1) applied to the position-level DAE, solved with Newton–Raphson in every step.
-- **Discrete adjoint.** Backward recursion obtained by differentiating exactly the BDF1 step residual used in the simulation (*discretize-then-differentiate*). Verified against central finite differences: relative error $\sim 10^{-9}$.
+- **Discrete adjoint.** Backward recursion obtained by differentiating exactly the BDF1 step residual used in the simulation (*discretize-then-differentiate*). Verified against central finite differences: relative error $`\sim 10^{-9}`$.
 - **Optimization.** Steepest descent with an adaptive step (bold driver) and stopping criteria (gradient norm, cost stagnation, iteration limit). Swing-up from the hanging position in a 2 s horizon.
 - **Cost of the gradient.** One adjoint sweep costs about **0.32** of a forward simulation; a full gradient by finite differences would need $2N = 4000$ simulations for $N = 2000$ steps.
 
@@ -27,11 +27,11 @@ Derivation of the method: [docs/discrete_adjoint.md](docs/discrete_adjoint.md).
 
 ## Example result
 
-Preset `adjoint_implicit_euler`: $h = 10^{-3}$ s, horizon 2 s, initial guess $u \equiv 2$ N, 3000 iterations.
+Preset `adjoint_implicit_euler`: $h = 10^{-3}$ s, horizon 2 s, initial guess $`u \equiv 2`$ N, 3000 iterations.
 
 ![Optimization result](figures/optimization_result.png)
 
-The cost decreases from $1.35\cdot 10^{3}$ to $78$; the gradient norm drops by two orders of magnitude. Convergence is linear and slow (chaotic dynamics, single shooting), so the run stops on the iteration limit.
+The cost decreases from $`1.35\cdot 10^{3}`$ to $78$; the gradient norm drops by two orders of magnitude. Convergence is linear and slow (chaotic dynamics, single shooting), so the run stops on the iteration limit.
 
 ## Repository layout
 
@@ -84,7 +84,7 @@ ctest --test-dir build-debug --output-on-failure
 
 `main` runs three presets: `basic_rk4` and `basic_implicit_euler` (10 s simulation with constant force) and `adjoint_implicit_euler` (optimization). The full run takes a few minutes in Release, almost all of it in the optimization.
 
-Results are written to `data/<preset name>.h5`. Datasets hold the trajectory $z = [q;\ v;\ a;\ \lambda]$, control, energy, constraint violation on three levels, Newton statistics and, for the optimization, the history of $J$, $\Vert \nabla_u \hat J\Vert$ and timings. All preset parameters are stored as HDF5 attributes. Presets are defined in [`src/presets.cpp`](src/presets.cpp).
+Results are written to `data/<preset name>.h5`. Datasets hold the trajectory $`z = [q;\ v;\ a;\ \lambda]`$, control, energy, constraint violation on three levels, Newton statistics and, for the optimization, the history of $J$, $`\Vert \nabla_u \hat J\Vert`$ and timings. All preset parameters are stored as HDF5 attributes. Presets are defined in [`src/presets.cpp`](src/presets.cpp).
 
 ## Analysis
 
